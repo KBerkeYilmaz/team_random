@@ -20,7 +20,8 @@
 // config-next to 16 (matching `next` again). See phase4/tooling-tests-ci.md.
 //
 // COMPOSITION (order matters — later entries win on conflicts):
-//   1. ignores                         — never lint build output / generated files.
+//   1. ignores                         — never lint build output, generated files,
+//      or local scratch (.context/).
 //   2. js.configs.recommended          — core JS correctness rules.
 //   3. typescript-eslint recommended   — TS correctness rules. On Next 14 this is
 //      our stand-in for `next/typescript`, which only ships in eslint-config-next
@@ -66,7 +67,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const compat = new FlatCompat({ baseDirectory: __dirname });
 
 export default tseslint.config(
-  // 1. Global ignores — build artifacts and generated files are never source.
+  // 1. Global ignores — build artifacts, generated files, and local scratch
+  //    (.context/) are never source.
   {
     ignores: [
       ".next/**",
