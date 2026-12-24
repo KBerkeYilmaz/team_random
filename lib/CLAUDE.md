@@ -20,7 +20,9 @@ runtime.)
   for both `/sign-up/email` and `/sign-in/email`, so email sign-in is switched off. Rate
   limits use `storage: "database"` (Mongo collection `rateLimit`, on in production only)
   with a strict `/sign-in/email` rule (5 per 15 min) and `/get-session` exempt. The client
-  IP comes from Vercel's `x-vercel-forwarded-for` / `x-forwarded-for`.
+  IP comes from Vercel's `x-vercel-forwarded-for` / `x-forwarded-for`. **Known risk:** with
+  database storage, every request to a new `/api/auth/*` path (even a non-existent one)
+  inserts a `rateLimit` row, and nothing bounds that growth. See KNOWN RISK in `auth.ts`.
   **To re-enable sign-in** when a new login page ships:
   1. First, make the 15-minute window real. In better-auth 1.6.23 the database store
      prunes rows older than max(`rateLimit.window`, 60 s), so today the window is

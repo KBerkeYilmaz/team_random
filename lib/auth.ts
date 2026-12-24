@@ -119,13 +119,25 @@ export const auth = betterAuth({
     // first requests for one key can insert duplicate rows, and lookups are
     // unindexed. Both are harmless at this site's traffic.
     //
-    // Write cost: the limiter runs in the router's `onRequest`, before route
-    // matching, so EVERY rate-limited request writes a row keyed by its path,
-    // including requests to paths that don't exist under `/api/auth/*`. Random
-    // paths can therefore add rows faster than pruning removes them. That's an
-    // accepted cost of `storage: "database"` for #180. Bounding it (a unique
-    // index on `key`, expiring rows, or a `customStorage` that folds unknown
-    // paths into one bucket) is left as a follow-up.
+    // KNOWN RISK, row growth (flagged by the #180 security review; not yet
+    // fixed): the limiter runs in the router's `onRequest` BEFORE route
+    // matching (dist/api/index.mjs), and its key is `<ip>|<path as sent>`. So in
+    // production every request to a NEW path under `/api/auth/*`, including
+    // paths that don't exist, costs an unindexed find plus an insert into
+    // `rateLimit`, and only then answers 404. A fresh path never reaches the
+    // 100-per-10-s default (the count is per key). Pruning only runs when an
+    // existing key's window rolls over, which one-off paths never do. The
+    // in-memory store this replaces was capped at 100k entries per instance;
+    // this collection has no cap, and it shares a database with `user`/`account`.
+    // An anonymous client can therefore grow it at will. Note what does NOT fix
+    // this: a unique index on `key` makes lookups cheaper but doesn't limit row
+    // count, and a MongoDB TTL index can't expire rows on `lastRequest`, which
+    // is a number (TTL indexes need a Date). Real fixes: a `customStorage` with
+    // a Date expiry + TTL index that folds unknown paths into one per-IP bucket,
+    // a `secondaryStorage` with per-key TTL, or an exact-path allowlist in
+    // `customRules` ending in a `"/**": false` catch-all. Kept here because #180
+    // specifies `storage: "database"`. The owner decides the follow-up; the
+    // #180 pull request description records it.
     storage: "database",
     customRules: {
       // Intended: 5 attempts per 15 minutes per client IP, stricter than the
@@ -174,8 +186,10 @@ export const auth = betterAuth({
       // dist/utils/ip.mjs) returns null for a header holding SEVERAL
       // comma-separated IPs unless `trustedProxies` is configured, because the
       // leftmost entry of a proxy chain is spoofable. This setup works because
-      // Vercel puts a single client IP in each header (it overwrites them with
-      // "the public IP address of the client"). If no IP resolves in
+      // Vercel describes each header as "the public IP address of the client",
+      // which is a single address (the docs don't state outright that it can
+      // never be a chain). Check this on a real deployment before re-enabling
+      // sign-in. If no IP resolves in
       // production, Better Auth falls back to one shared `no-trusted-ip` bucket
       // per path and logs a warning (dist/api/rate-limiter/index.mjs). A missing
       // header therefore degrades to a stricter, shared limit, not a bypass.
