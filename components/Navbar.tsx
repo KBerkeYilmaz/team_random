@@ -1,21 +1,23 @@
 "use client";
-import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { permanentMarker } from "@/app/fonts";
+import { Home, Menu } from "lucide-react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { permanentMarker } from "@/app/fonts";
+import { Button } from "@/components/ui/button";
 import {
   SheetTrigger,
   SheetContent,
   Sheet,
   SheetClose,
 } from "@/components/ui/sheet";
+import { useSession } from "@/lib/auth-client";
 import { Link } from "@/navigation";
-import { Home, Menu } from "lucide-react";
+
 import LangSwitch from "./LangSwitch";
 import { ModeToggle } from "./ModeToggle";
 import { Separator } from "./ui/separator";
-import { useSession } from "@/lib/auth-client";
-import { useEffect, useState } from "react";
 
 export const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -94,25 +96,17 @@ export const Navbar = () => {
           >
             Home
           </Link>
-          <Link
-            className={`w-fit transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90`}
-            href="/about"
-          >
-            About Us
-          </Link>
-          {session ? (
+          {/* AUDIT #179: the About ("About Us") and Login links were removed
+              with their routes — the owner wants the live site to start simple
+              while the new landing is built. Signed-out visitors now see only
+              Home; the signed-in Dashboard link stays (the dashboard layout is
+              still the real admin gate — this link is a UX hint only). */}
+          {session && (
             <Link
               className="animate-fadeIn transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90"
               href="/dashboard"
             >
               Dashboard
-            </Link>
-          ) : (
-            <Link
-              className="animate-fadeIn transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90"
-              href="/login"
-            >
-              Login
             </Link>
           )}
         </div>
@@ -152,32 +146,20 @@ export const Navbar = () => {
                     Home
                   </Link>
                 </SheetClose>
-                <Separator />
-                <SheetClose asChild>
-                  <Link
-                    className="px-4 py-4  transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90"
-                    href="/about"
-                  >
-                    About
-                  </Link>
-                </SheetClose>
-                <Separator />
-
-                {!session && (
-                  <Link
-                    className="px-4 py-4  transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90"
-                    href="/login"
-                  >
-                    <SheetClose>Login</SheetClose>
-                  </Link>
-                )}
+                {/* AUDIT #179: the mobile "About" and "Login" links were removed
+                    with their routes (see the desktop note above). The separator
+                    now renders only alongside the signed-in Dashboard link, so a
+                    signed-out visitor doesn't get a dangling divider under Home. */}
                 {session && (
-                  <Link
-                    className="px-4 py-4  transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90"
-                    href="/dashboard"
-                  >
-                    <SheetClose>Dashboard</SheetClose>
-                  </Link>
+                  <>
+                    <Separator />
+                    <Link
+                      className="px-4 py-4  transition-all duration-200 hover:text-orange-500/90 dark:hover:text-primary/90"
+                      href="/dashboard"
+                    >
+                      <SheetClose>Dashboard</SheetClose>
+                    </Link>
+                  </>
                 )}
               </div>
             </SheetContent>
