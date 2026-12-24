@@ -84,19 +84,15 @@ export const auth = betterAuth({
   //   is pure attack surface for password guessing against the admin accounts,
   //   so it answers 404 for now.
   //
-  // HOW TO TURN SIGN-IN BACK ON (when the new login page ships): the switch
-  // itself is one line. Remove "/sign-in/email" from this list and change
-  // nothing else here. The stricter sign-in rule in `rateLimit.customRules` is
-  // already in place and applies as soon as the path is reachable. Keep
-  // "/sign-up/email" in the list.
-  // BEFORE flipping it, read the LIMIT note on `customRules` below: in
-  // better-auth 1.6.23 the 15-minute window holds for only about a minute with
-  // database storage. Make it real first (raise `rateLimit.window`, or move to
-  // `secondaryStorage` / `customStorage`), then re-run the prune check
-  // described in lib/CLAUDE.md.
+  // HOW TO TURN SIGN-IN BACK ON (when the new login page ships). Don't just
+  // flip the switch. FIRST move rate limiting to a shared, bounded store (see
+  // "WHY IN-MEMORY" in the `rateLimit` block below and the re-enable steps in
+  // lib/CLAUDE.md). THEN remove "/sign-in/email" from this list. The stricter
+  // sign-in rule in `rateLimit.customRules` is already in place and applies as
+  // soon as the path is reachable. Keep "/sign-up/email" in the list.
   disabledPaths: ["/sign-up/email", "/sign-in/email"],
-  // AUDIT #180: rate limits shared across Vercel instances (see the KNOWN RISK
-  // and LIMIT notes below for what this store does NOT yet guarantee).
+  // AUDIT #180: rate limiting, deliberately on Better Auth's default IN-MEMORY
+  // store for now.
   rateLimit: {
     // `enabled` is deliberately NOT set. Better Auth's default is
     // `options.rateLimit?.enabled ?? isProduction` (better-auth 1.6.23,
@@ -105,71 +101,51 @@ export const auth = betterAuth({
     // `next dev` and Vitest. Local development and the test suite are never
     // throttled, and we don't hard-code a value that would drift from that.
     //
-    // Database storage, not the default in-memory map. Each Vercel function
-    // instance has its own memory, so an in-memory counter is per-instance and
-    // resets on every cold start; an attacker spread across instances is never
-    // counted. Storing counters in MongoDB gives every instance the same counters.
-    //
-    // Where they land: Better Auth's model `rateLimit` (the default
-    // `rateLimit.modelName`), and our `mongodbAdapter(db, { client })` keeps
-    // `usePlural: false`, so the collection is `rateLimit` in the same database
-    // as `user`/`account`. Each document is `{ key: "<ip>|<path>", count,
-    // lastRequest }`. NO MIGRATION IS NEEDED: the MongoDB adapter creates no
-    // schema or indexes (MongoDB creates the collection on the first insert).
-    // The flip side is that `key` has no unique index, so two truly concurrent
-    // first requests for one key can insert duplicate rows, and lookups are
-    // unindexed. At normal traffic that's harmless. Under attack it isn't; see
-    // KNOWN RISK below.
-    //
-    // KNOWN RISK, row growth (flagged by the #180 security review; not yet
-    // fixed): the limiter runs in the router's `onRequest` BEFORE route
-    // matching (dist/api/index.mjs), and its key is `<ip>|<path as sent>`. So in
-    // production every request to a NEW path under `/api/auth/*`, including
-    // paths that don't exist, costs an unindexed find plus an insert into
-    // `rateLimit`, and only then answers 404. A fresh path never reaches the
-    // 100-per-10-s default (the count is per key). Pruning only runs when an
-    // existing key's window rolls over, which one-off paths never do. The
-    // in-memory store this replaces was capped at 100k entries per instance;
-    // this collection has no cap, and it shares a database with `user`/`account`.
-    // An anonymous client can therefore grow it at will. Note what does NOT fix
-    // this: a unique index on `key` makes lookups cheaper but doesn't limit row
-    // count, and a MongoDB TTL index can't expire rows on `lastRequest`, which
-    // is a number (TTL indexes need a Date). Reproduced with a scratch script
-    // (memory adapter, `storage: "database"`, NODE_ENV=production): three
-    // requests to random paths answered 404 and left three `rateLimit` rows.
-    // Candidate fixes: a `customStorage` with a Date expiry + TTL index that
-    // folds unknown paths into one per-IP bucket, a `secondaryStorage` with
-    // per-key TTL, or an exact-path allowlist in `customRules` ending in a
-    // `"/**": false` catch-all. The same script confirmed that the catch-all
-    // leaves no rows, but it also UNMETERS every path not listed before it.
-    // Kept here because #180 specifies `storage: "database"`. The owner decides
-    // the follow-up; the #180 pull request description records it.
-    storage: "database",
+    // WHY IN-MEMORY (no `storage` option). The trade-off:
+    // - What we accept: the memory store is per serverless instance and resets
+    //   on every cold start. On Vercel a client whose requests land on several
+    //   instances is counted separately on each, so the limit across instances
+    //   is weaker than the per-IP numbers below suggest. That's accepted while
+    //   "/sign-in/email" answers 404 (`disabledPaths` is checked before the
+    //   limiter), because the store then guards nothing sensitive.
+    // - Why not `storage: "database"` (it was tried, and the #180 security
+    //   review rejected it, Medium / availability): Better Auth runs the
+    //   limiter in the router's `onRequest` for EVERY request, before route
+    //   matching (dist/api/index.mjs), and keys rows by `<ip>|<path as sent>`
+    //   (dist/api/rate-limiter/index.mjs). With database storage, any
+    //   anonymous request to a new `/api/auth/<random>` path, even one that
+    //   doesn't exist, inserted a row into a collection in the production
+    //   database, and nothing bounded that growth. Reproduced with a scratch
+    //   script: three random paths answered 404 and left three rows. The store
+    //   also pruned rows older than max(rateLimit.window, the built-in 60 s
+    //   windows) and ignored `customRules` windows, so the 15-minute sign-in
+    //   window below only lasted about a minute.
+    // - What the memory store gives instead: it is capped at
+    //   MEMORY_STORE_MAX_ENTRIES = 100k entries per instance, so random paths
+    //   cost bounded memory and never touch Mongo. Each entry expires on its
+    //   own rule's window, so the 15-minute window holds within one instance.
+    //   Verified with the same scratch harness on this config: 5x 401 then 429;
+    //   still 429 at +72 s and at +840 s; 401 again only after 900 s; zero
+    //   database rows. One caveat: past the cap the store evicts its OLDEST
+    //   entries first, so flooding one instance with more than 100k distinct
+    //   paths can evict a lockout entry early. That's another reason the shared
+    //   store must also limit only known auth paths.
+    // - Before sign-in is re-enabled, move to a SHARED and BOUNDED store, for
+    //   example `secondaryStorage` on Redis/Upstash (its per-key TTLs bound the
+    //   rows and honour each rule's window), or a `customStorage` with a
+    //   Date-typed TTL field and a unique index on `key`. Either way, limit
+    //   only known auth paths, so random paths can't create entries.
     customRules: {
-      // Intended: 5 attempts per 15 minutes per client IP, stricter than the
-      // built-in sign-in rule (3 requests per 10 s for every `/sign-in*` path).
-      //
-      // LIMIT (better-auth 1.6.23), stated plainly: the database store prunes
-      // rows older than max(rateLimit.window, the built-in 60 s windows), and it
-      // ignores the `customRules` windows (`deleteExpiredRows` in
-      // dist/api/rate-limiter/index.mjs). Pruning runs every time ANY key's
-      // window resets, so in practice this 15-minute window lasts about a
-      // minute: 5 tries per ~60-70 s. Reproduced with a scratch script (memory
-      // adapter, `storage: "database"`, a faked clock). After 6 sign-ins (5x
-      // 401, then 429), it still answered 429 at +61 s. Two `/api/auth/ok`
-      // requests from the same IP at +61 s and +72 s triggered a prune, and the
-      // next sign-in answered 401 instead of 429. That still beats the
-      // built-in 3 per 10 s. Nothing is reachable today, because
-      // "/sign-in/email" is in `disabledPaths` and that 404 is answered before
-      // the limiter. Make the window real before re-enabling sign-in (see
-      // `disabledPaths` above).
+      // 5 attempts per 15 minutes per client IP (per instance; see above).
+      // Stricter than the built-in sign-in rule (3 requests per 10 s for every
+      // `/sign-in*` path). Inert while the path is in `disabledPaths`; it takes
+      // over automatically once sign-in is re-enabled.
       "/sign-in/email": { window: 15 * 60, max: 5 },
       // `false` turns the limiter OFF for this path: `resolveRateLimitConfig`
       // returns null before any storage read or write (better-auth 1.6.23,
-      // dist/api/rate-limiter/index.mjs). Every page view calls
-      // `/get-session`, and with database storage each limited request would
-      // cost a Mongo read and write, so the busiest read-only endpoint stays
-      // unmetered.
+      // dist/api/rate-limiter/index.mjs). Every page view calls `/get-session`,
+      // so the busiest read-only endpoint isn't metered. That saves store
+      // entries now and Redis/DB round-trips once a shared store lands.
       "/get-session": false,
     },
   },

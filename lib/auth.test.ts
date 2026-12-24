@@ -5,8 +5,10 @@
 //      `app/api/auth/[...all]/route.ts` mounts), `POST /api/auth/sign-up/email`
 //      and `POST /api/auth/sign-in/email` answer 404 via `disabledPaths`, and
 //      do so without touching the database.
-//   2. The exported config keeps `disableSignUp: true` plus the rate-limit and
-//      client-IP settings that make sign-in safe to re-enable later.
+//   2. The exported config keeps `disableSignUp: true`, the custom rate-limit
+//      rules on Better Auth's default in-memory store (NOT `storage:
+//      "database"`, which the #180 security review rejected; see lib/auth.ts),
+//      and the client-IP headers.
 //
 // Unlike lib/authGuard.test.ts (which mocks `@/lib/auth` away entirely), this
 // file must import the real module, because the behaviour under test IS the
@@ -138,13 +140,18 @@ describe("auth API lockdown (#180)", () => {
     ]);
   });
 
-  it("keeps the database-backed rate limit and its custom rules", () => {
+  it("keeps the custom rate-limit rules on the default in-memory store", () => {
     const rateLimit = auth.options.rateLimit;
 
-    expect(rateLimit?.storage).toBe("database");
+    // No `storage` key, so Better Auth uses its bounded in-memory store. A
+    // `storage: "database"` here would let anonymous requests to random
+    // /api/auth paths add unbounded rows to the production database (the #180
+    // security review). Pin its absence, so nobody brings it back by accident.
+    // A shared store must arrive in a reviewed change of its own.
+    expect(rateLimit).not.toHaveProperty("storage");
     // Left unset on purpose so Better Auth's default (on in production only)
     // applies. Pin that, so nobody hard-codes `enabled` by accident.
-    // (`toHaveProperty`, because the inferred literal type has no `enabled` key.)
+    // (`toHaveProperty`, because the inferred literal type has neither key.)
     expect(rateLimit).not.toHaveProperty("enabled");
     expect(rateLimit?.customRules).toEqual({
       "/sign-in/email": { window: 15 * 60, max: 5 },
