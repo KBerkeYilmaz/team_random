@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       # Zero-dependency script (node:fs + git ls-files) — no install needed.
       - name: Verify CLAUDE.md file references exist
         run: node scripts/adhoc/check-doc-paths.mjs
