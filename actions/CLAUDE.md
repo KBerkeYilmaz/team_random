@@ -8,7 +8,9 @@ Every **mutating** action calls `await requireAdmin()` (`lib/authGuard.ts`) —
 authorization is derived from the server session, **never** from a client-supplied
 `role`. Do not add a `role` parameter back to any signature; that was the
 pre-modernization privilege-escalation vuln (AUDIT #83). Getters (`getMembers`,
-`getWork`, the counts, …) are intentionally **ungated** — they render on public pages.
+`getWork`, the counts, …) are intentionally **ungated** — they are meant to render on
+public pages (the About page used `getMembers` until #179 removed it; today only the
+dashboard consumes them).
 
 - `requireAdmin()` runs *inside* `try`, and for `create*`/`update*` *after* `safeParse`.
   Consequence by design: an invalid **and** unauthorized create returns Zod field
@@ -31,8 +33,10 @@ Match this; don't invent a per-action shape.
 Every Zod schema lives in `actions/schemas.ts` and is **shared** with the forms via
 `z.infer` — `memberSchema` / `updateMemberSchema` / `workSchema`, `updatePasswordSchema`
 (`updateUserPassword` ⇄ `EditUserPasswordForm`, #126), and `editUserSchema`
-(`updateUser` ⇄ `EditUserForm`, extracted in 4b), plus `contactSchema` / `loginSchema`
-for the two non-action forms (`ContactForm`, `LoginForm`). Edit a schema once and both
+(`updateUser` ⇄ `EditUserForm`, extracted in 4b), plus `contactSchema` for the non-action
+`ContactForm`. `loginSchema` / `LoginInput` (and their tests) are kept with no consumer
+today: `LoginForm` and the `/login` page were removed in #179, and the next login page
+will reuse them — don't delete them as dead code. Edit a schema once and both
 the action's `safeParse` and the form's `zodResolver` follow — no action or form carries
 an inline schema anymore. (This replaced the earlier split regime, where `userActions.ts`
 defined its schemas inline per function and the user/contact/login forms held local copies.)
