@@ -14,7 +14,18 @@ runtime.)
 - `auth.ts` — Better Auth **server** instance: its own native `MongoClient` pool
   (separate from Mongoose), `mongodbAdapter`, custom bcrypt hash/verify that preserves
   the legacy hashes, `admin()` plugin, `nextCookies()` **last**. Source of truth for the
-  `user`/`account` collections.
+  `user`/`account` collections. **Locked down while there's no login page (#180):** public
+  sign-up is closed (`disableSignUp: true`; admins still create accounts via the admin
+  plugin's `createUser`, used by `app/api/user/route.ts`), and `disabledPaths` answers 404
+  for both `/sign-up/email` and `/sign-in/email`, so email sign-in is switched off. To
+  re-enable sign-in when a new login page ships, remove `"/sign-in/email"` from
+  `disabledPaths`. Rate limits use `storage: "database"` (Mongo collection `rateLimit`, on
+  in production only) with a strict `/sign-in/email` rule (5 per 15 min) and
+  `/get-session` exempt. The client IP comes from Vercel's `x-vercel-forwarded-for` /
+  `x-forwarded-for`. Read the in-file CAVEAT first: in better-auth 1.6.23, DB-store
+  pruning doesn't honour the 15-min window.
+  `auth.test.ts` pins all of this through the real `auth.handler`, offline (`mongodb`
+  is mocked).
 - `auth-client.ts` — Better Auth **browser** client: `authClient`, `useSession`,
   `signIn`, `signOut` (with `adminClient()`). Client session consumers import from here,
   not from `next-auth`.
