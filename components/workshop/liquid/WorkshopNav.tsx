@@ -3,37 +3,39 @@
 // ("navbar glass pill works really well"). It replaces the site's navbar while the
 // workshop is on (workshop.css hides the old one).
 //
-// Wide screens: brand, Work · Services · About and "Let's talk" in a frosted pill floating
-// over the liquid.
+// Now (end of round 16): a frosted pill floating over the liquid, only as wide as what it
+// holds: the brand, then the actions, the light / dark switch and "Let's talk". Phones get
+// the same pill at full width.
 // - A thin line of liquid fills along its bottom edge as you go down the page.
-// - A droplet marks the active link: under Services while the pillars play. At the
-//   contact beat it runs over to "Let's talk" and pours into it, and the button fills up.
-//   Its two edges ride separate springs (the leading one quicker), so it stretches toward
-//   the next link and gathers up behind it, like a drop.
-// Phones: brand + Menu. Opening the menu frosts the page behind a blurred, tinted backdrop
-// (round 13; it used to flood the screen with the liquid, which the user found "a bit too
-// much") and the links come up in big type; closing fades it all out.
+// - At the contact beat "Let's talk" fills up with liquid. It empties again when the story
+//   leaves that beat.
 //
 // The story (which beat is on, where each beat holds) comes from the form variant:
 // html[data-lw-beat] and globalThis.__lwBeats. Continuous values never touch React state;
 // one rAF loop writes styles directly. Round 10: links glide there through the engine's
-// Lenis (globalThis.__lwLenis), which the menu's flood also holds still.
+// Lenis (globalThis.__lwLenis).
 //
 // Round 16, the user: "what we can do at most is to work on navbar a little bit. we can
 // remove the about and product pages for now. we are going to add login page after this
 // one, let's start simple." So:
-// - Work (the "product" pages, /works) and About (/about) are out of the nav, on wide
-//   screens and in the phone menu. Only the links went: both routes still exist.
-// - With one link left, a 1080px bar would look abandoned, so the pill now fits its
-//   content: brand, Services, then the actions group with "Let's talk".
+// - Work (the "product" pages, /works) and About (/about) went from the nav, on wide screens
+//   and in the phone menu. Only the links went: both routes still exist.
+// - The pill fits its content now. It was a 1080px bar, which looked abandoned with so
+//   little left in it.
 // - The actions group is where the Log in link goes next round, with the login page, left
-//   of "Let's talk" (and as a small link under the big ones in the phone menu). Nothing is
-//   rendered for it yet.
-// - The glass and link tokens for the vivid orange changed (workshop.css): at 0.2 alpha the
-//   glass had nothing to refract over a flat orange and read as a lighter orange band, and
-//   the links were faint.
+//   of "Let's talk". Nothing is rendered for it yet.
+// - The glass and text tokens for the vivid orange changed (workshop.css). At 0.2 alpha the
+//   glass had nothing to refract over a flat orange and read as a lighter orange band.
 // - Mid-round the user asked for a light / dark switch on the nav: it sits in the actions
 //   group, before "Let's talk" (see toggleTheme below).
+// - Then the user: "let's remove services too". Two more things went with Services:
+//   - The droplet. It marked Services while the pillars played, then ran over to "Let's
+//     talk" at the contact beat and poured in. Now the button fills as soon as the contact
+//     beat starts, and the progress line is the only part of the nav that tracks the story.
+//   - The phone menu: brand + Menu, opening a frosted overlay with big links (round 13).
+//     It would have held "Let's talk" alone, so that button now sits in the phone pill, as
+//     on wide screens. Both are in git history if more links come back. The engine still
+//     checks html[data-lw-menu], which is now never set.
 import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
@@ -41,11 +43,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { clamp, damp, springConstants } from "./engine/scroll";
 import type { LenisGlobal } from "./engine/smooth";
-import { PILLARS } from "./story";
 
 type StoryGlobal = LenisGlobal & { __lwBeats?: Record<string, number> };
-
-const PILLAR_KEYS = new Set(PILLARS.map((pillar) => pillar.key));
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -85,49 +84,19 @@ function scrollToBeat(key: string, fallback: string) {
   });
 }
 
-interface Edge {
-  x: number;
-  v: number;
-}
-
-function stepSpring(
-  e: Edge,
-  target: number,
-  s: { k: number; c: number },
-  dt: number,
-) {
-  e.v += (s.k * (target - e.x) - s.c * e.v) * dt;
-  e.x += e.v * dt;
-}
-
 export default function WorkshopNav() {
   const pillRef = useRef<HTMLDivElement>(null);
-  const dropRef = useRef<HTMLSpanElement>(null);
-  const servicesRef = useRef<HTMLAnchorElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null);
-  const [open, setOpen] = useState(false);
 
-  // The droplet, the progress line and the "Let's talk" fill.
+  // The progress line and the "Let's talk" fill.
   useEffect(() => {
     const pill = pillRef.current;
-    const drop = dropRef.current;
-    const services = servicesRef.current;
     const cta = ctaRef.current;
-    if (!pill || !drop || !services || !cta) return;
-    const left: Edge = { x: 0, v: 0 };
-    const right: Edge = { x: 0, v: 0 };
-    const fast = springConstants(0.26, 0.82);
-    const slow = springConstants(0.5, 0.9);
+    if (!pill || !cta) return;
     const fillSpring = springConstants(0.7, 0.72);
-    let placed = false;
-    let opacity = 0;
     let fill = 0;
     let fillV = 0;
     let progress = 0;
-    let poured = false;
-    let lastActive = "";
     let raf = 0;
     let last = performance.now();
 
@@ -136,44 +105,10 @@ export default function WorkshopNav() {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       const reduce = reducedMotion();
-      const beat = document.documentElement.dataset.lwBeat ?? "";
-      const onPillars = PILLAR_KEYS.has(beat);
-      const atContact = beat === "contact";
+      const atContact = document.documentElement.dataset.lwBeat === "contact";
 
-      // Where the droplet should be, relative to the pill.
-      const pillBox = pill.getBoundingClientRect();
-      let tl: number;
-      let tr: number;
-      if (atContact) {
-        const box = cta.getBoundingClientRect();
-        const c = box.left - pillBox.left + box.width / 2;
-        tl = c - 5;
-        tr = c + 5;
-      } else {
-        const box = services.getBoundingClientRect();
-        tl = box.left - pillBox.left + 4;
-        tr = box.right - pillBox.left - 4;
-      }
-      if (!placed || reduce || opacity < 0.01) {
-        left.x = tl;
-        right.x = tr;
-        left.v = right.v = 0;
-        placed = true;
-      } else {
-        const goingRight = (tl + tr) / 2 > (left.x + right.x) / 2;
-        stepSpring(goingRight ? right : left, goingRight ? tr : tl, fast, dt);
-        stepSpring(goingRight ? left : right, goingRight ? tl : tr, slow, dt);
-      }
-      const centre = (left.x + right.x) / 2;
-      const arrived = atContact && Math.abs(centre - (tl + tr) / 2) < 8;
-      if (!atContact) poured = false;
-      else if (arrived) poured = true;
-
-      // Visible over the pillars, and on its way to "Let's talk" until it pours in.
-      const want = onPillars || (atContact && !poured) ? 1 : 0;
-      opacity = reduce ? want : damp(opacity, want, 12, dt);
-
-      const fillTarget = atContact && poured ? 1 : 0;
+      // A spring, so the liquid sloshes a little past full before it settles.
+      const fillTarget = atContact ? 1 : 0;
       if (reduce) {
         fill = fillTarget;
         fillV = 0;
@@ -188,57 +123,19 @@ export default function WorkshopNav() {
       const p = Math.min(1, Math.max(0, window.scrollY / max));
       progress = reduce ? p : damp(progress, p, 14, dt);
 
-      // Writes. A stretched drop gets thinner, like a real one.
-      const width = Math.max(6, right.x - left.x);
-      const rest = Math.max(6, tr - tl);
-      const thin = 1 - 0.4 * Math.min(1, Math.max(0, width / rest - 1));
-      drop.style.width = `${width}px`;
-      drop.style.transform = `translate3d(${left.x}px, 0, 0) scaleY(${thin})`;
-      drop.style.opacity = String(opacity);
       cta.style.setProperty("--fill", fill.toFixed(4));
       cta.dataset.full = fill > 0.55 ? "1" : "0";
       pill.style.setProperty("--progress", progress.toFixed(4));
-      const active = atContact ? "contact" : onPillars ? "services" : "";
-      if (active !== lastActive) {
-        services.dataset.active = active === "services" ? "1" : "0";
-        cta.dataset.active = active === "contact" ? "1" : "0";
-        lastActive = active;
-      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // The phone menu: scroll lock, Escape, focus. Round 13 ("background drop elements are a
-  // bit too much, a simple blur might do the trick"): no more flood; the menu is a frosted
-  // backdrop (workshop.css), and html[data-lw-menu] holds the page still.
-  useEffect(() => {
-    const html = document.documentElement;
-    if (!open) return;
-    html.dataset.lwMenu = "1";
-    const overflow = html.style.overflow;
-    html.style.overflow = "hidden";
-    firstMenuLinkRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    const wide = window.matchMedia("(min-width: 768px)");
-    const onWide = () => {
-      if (wide.matches) setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    wide.addEventListener("change", onWide);
-    const button = menuButtonRef.current;
-    return () => {
-      delete html.dataset.lwMenu;
-      html.style.overflow = overflow;
-      window.removeEventListener("keydown", onKey);
-      wide.removeEventListener("change", onWide);
-      button?.focus();
-    };
-  }, [open]);
-
-  /** Story links: close the menu first (it locks scrolling), then scroll. */
+  /**
+   * Story links glide through the story instead of jumping to the anchor. On phones this
+   * relies on the engine leaving nav touches alone (engine/smooth.ts, onInput), or a tap's
+   * release would spring the page to a stop and cancel the glide.
+   */
   const goTo = useCallback(
     (key: string, fallback: string) => (event: React.MouseEvent) => {
       // A modified click (new tab, new window) is the browser's.
@@ -246,12 +143,10 @@ export default function WorkshopNav() {
         return;
       }
       event.preventDefault();
-      setOpen(false);
-      window.setTimeout(() => scrollToBeat(key, fallback), 60);
+      scrollToBeat(key, fallback);
     },
     [],
   );
-  const close = useCallback(() => setOpen(false), []);
 
   // Round 16, the user (mid-round): "we need a light dark mode switch on navbar somehow my
   // brother, both modes are looking pretty cool". One button between the vivid orange (the
@@ -318,23 +213,9 @@ export default function WorkshopNav() {
           team random
         </Link>
 
-        {/* Round 16: Work and About are gone ("remove the about and product pages for
-            now"); Services is the one link left. */}
-        <div className="lw-nav-links">
-          <a
-            ref={servicesRef}
-            href="#services"
-            className="lw-nav-link"
-            onClick={goTo(PILLARS[0].key, "#services")}
-          >
-            Services
-          </a>
-        </div>
-        <span ref={dropRef} className="lw-nav-drop" aria-hidden="true" />
-
-        {/* Round 16: the actions: the theme switch, then "Let's talk". The Log in link comes
-            here next round, with the login page, as a quiet text link between the two. On
-            phones the switch stays in the pill, beside Menu. */}
+        {/* Round 16: the actions: the theme switch, then "Let's talk", on every screen size.
+            The Log in link comes here next round, with the login page, as a quiet text link
+            between the two. */}
         <div className="lw-nav-actions">
           <button
             type="button"
@@ -361,53 +242,10 @@ export default function WorkshopNav() {
           </a>
         </div>
 
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className="lw-menu-button"
-          aria-expanded={open}
-          aria-controls="lw-menu"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? "Close" : "Menu"}
-        </button>
-
         <span className="lw-nav-progress" aria-hidden="true">
           <span className="lw-nav-progress-fill" />
           <span className="lw-nav-progress-head" />
         </span>
-      </div>
-
-      {/* Always mounted (round 13), so it can fade out too; hidden (and so neither focusable
-          nor read out) while closed. */}
-      <div id="lw-menu" className="lw-menu" data-open={open ? "1" : "0"}>
-        {/* Tapping anywhere off the links closes it (Escape and Close work too). */}
-        <button
-          type="button"
-          className="lw-menu-backdrop"
-          aria-label="Close menu"
-          tabIndex={-1}
-          onClick={close}
-        />
-        {/* Round 16: Work and About are out here too. Opening the menu focuses the first
-            link, so that ref moved to Services, and the stagger (--i) is renumbered. The
-            Log in link joins next round, as a small link under these two. */}
-        <ul>
-          <li style={{ "--i": 0 } as React.CSSProperties}>
-            <a
-              ref={firstMenuLinkRef}
-              href="#services"
-              onClick={goTo(PILLARS[0].key, "#services")}
-            >
-              Services
-            </a>
-          </li>
-          <li style={{ "--i": 1 } as React.CSSProperties}>
-            <a href="#cta" onClick={goTo("contact", "#cta")}>
-              Let’s talk
-            </a>
-          </li>
-        </ul>
       </div>
     </nav>
   );

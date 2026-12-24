@@ -129,10 +129,10 @@ html[data-liquid-workshop] {
   --lw-ink-soft: rgb(28 10 3 / 0.66);
   /* Round 16, the vivid orange: over a flat orange the old 0.2 glass had nothing to refract
      and read as a lighter orange band, and boosting saturation only made it more orange.
-     Now it is frostier (0.5) and barely saturated, so it reads as a pane of glass. The nav
-     links get their own darker ink (--lw-nav-text): ink-soft measured about 4:1 there, and
-     the pillar copy keeps it. The droplet and the progress line are orange liquid
-     (--lw-drop), because a cream line disappears on cream glass. */
+     Now it is frostier (0.5) and barely saturated, so it reads as a pane of glass. The nav's
+     own text and icons get a darker ink (--lw-nav-text): ink-soft measured about 4:1 there,
+     and the pillar copy keeps it. The progress line is orange liquid (--lw-drop), because
+     a cream line disappears on cream glass. */
   --lw-glass: rgb(255 245 236 / 0.5);
   --lw-glass-edge: rgb(255 255 255 / 0.62);
   --lw-glass-filter: blur(20px) saturate(125%);
@@ -147,8 +147,6 @@ html[data-liquid-workshop] {
   --lw-cta-text: #fff4e6;
   --lw-light: #fff4e2;
   --lw-light-glow: rgb(255 220 170 / 0.95);
-  --lw-menu-tint: rgb(255 238 222 / 0.32);
-  --lw-menu-solid: #ffe7d4;
 }
 html[data-liquid-workshop]:not(.dark) {
   /* Porcelain: the light is the orange itself. */
@@ -160,8 +158,6 @@ html[data-liquid-workshop]:not(.dark) {
   --lw-drop-glow: rgb(242 96 26 / 0.45);
   --lw-light: #f2601a;
   --lw-light-glow: rgb(242 96 26 / 0.45);
-  --lw-menu-tint: rgb(255 255 255 / 0.55);
-  --lw-menu-solid: #f4f5f7;
 }
 html[data-liquid-workshop][data-lw-ink="light"] {
   --lw-ink: #fff3e6;
@@ -179,13 +175,10 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   --lw-cta-bg: #fff3e6;
   --lw-cta-hover: #ffe2c6;
   --lw-cta-text: #1c0a03;
-  --lw-menu-tint: rgb(20 10 6 / 0.45);
-  --lw-menu-solid: #1a0f0b;
 }
 
-/* No transform on the nav itself: it would trap the fixed-position menu inside it.
-   Round 16: only as wide as what it holds (it was min(1080px, 100vw - 32px), which now
-   left one link alone in the middle of a long bar), centred by the auto margins. */
+/* Round 16: only as wide as what it holds, centred by the auto margins. It was
+   min(1080px, 100vw - 32px), which looked abandoned with so little left in it. */
 .lw-nav {
   position: fixed;
   top: 16px;
@@ -211,7 +204,7 @@ html[data-liquid-workshop][data-lw-ink="light"] {
     var(--lw-glass-shadow);
   -webkit-backdrop-filter: var(--lw-glass-filter);
   backdrop-filter: var(--lw-glass-filter);
-  /* Round 16: it settles in once, on load (on the pill, not .lw-nav: see above). */
+  /* Round 16: it settles in once, on load. */
   animation: lw-nav-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
 @keyframes lw-nav-in {
@@ -230,6 +223,9 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   align-items: center;
   gap: 11px;
   margin-right: auto;
+  /* Round 16: with "Let's talk" in the phone pill, a 320px screen squeezed the name onto
+     two lines. */
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -246,59 +242,15 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   background: radial-gradient(circle at 38% 36%, #fff7ea, #ffa45c 40%, #e2480b);
   box-shadow: 0 0 12px var(--lw-drop-glow);
 }
-/* Round 16: in the row now (it was centred absolutely across the 1080px bar). */
-.lw-nav-links {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 30px 0 40px;
-}
-.lw-nav-link {
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--lw-nav-text);
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
-}
-.lw-nav-link[data-active="1"] {
-  color: var(--lw-ink);
-}
-/* Round 16: hover only where there is a real pointer (a tap must not leave it lit). */
-@media (hover: hover) and (pointer: fine) {
-  .lw-nav-link:hover {
-    color: var(--lw-ink);
-    background-color: var(--lw-nav-hover);
-  }
-}
-/* Round 16: the droplet sits 13px up from the pill's bottom, about 4px under the
-   "Services" baseline. At 8px it was 7px above the progress line along the pill's edge,
-   in the same orange. On the 443px pill that line runs under Services from the Scale beat
-   on, so the two read as a double underline. Up here the droplet groups with its word
-   (4px) rather than with the edge line (12px), and its pour into "Let's talk" still
-   clears the moon icon. */
-.lw-nav-drop {
-  position: absolute;
-  left: 0;
-  bottom: 13px;
-  width: 20px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--lw-drop);
-  box-shadow:
-    0 0 10px var(--lw-drop-glow),
-    0 0 2px var(--lw-drop-glow);
-  opacity: 0;
-  pointer-events: none;
-}
-/* Round 16: the theme switch, then "Let's talk" (Log in joins between them next round). */
+/* Round 16: the theme switch, then "Let's talk" (Log in joins between them next round).
+   With the links gone (Work, About, then Services) the brand and the actions sit side by
+   side, kept apart by this margin. On wide screens nothing else spaces them (the pill fits
+   its content). On phones the brand's auto margin pushes the actions to the far end. */
 .lw-nav-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-left: 36px;
 }
 .lw-theme {
   display: inline-grid;
@@ -397,26 +349,9 @@ html:not(.dark) .lw-theme-moon {
 .lw-cta-label {
   position: relative;
 }
-.lw-menu-button {
-  display: none;
-  align-items: center;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--lw-cta-bg);
-  color: var(--lw-cta-text);
-  font-size: 14px;
-  font-weight: 600;
-}
-.lw-menu-button:active {
-  transform: scale(0.97);
-}
 .lw-brand:focus-visible,
-.lw-nav-link:focus-visible,
 .lw-theme:focus-visible,
-.lw-cta:focus-visible,
-.lw-menu-button:focus-visible,
-.lw-menu a:focus-visible {
+.lw-cta:focus-visible {
   outline: 2px solid var(--lw-ink);
   outline-offset: 3px;
 }
@@ -488,72 +423,6 @@ html[data-lw-theming]::view-transition-new(root) {
   }
 }
 
-/* Phones: brand + Menu. Round 13 ("background drop elements are a bit too much, a simple
-   blur might do the trick"): the menu is a frosted backdrop over the page (no more flood),
-   tinted to the theme, and fades in and out; the links rise in after it. */
-.lw-menu {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  display: flex;
-  align-items: flex-end;
-  padding: 0 28px 72px;
-  color: var(--lw-ink);
-  background: var(--lw-menu-tint);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 240ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 240ms;
-}
-.lw-menu[data-open="1"] {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 320ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s;
-}
-@media (prefers-reduced-transparency: reduce) {
-  .lw-menu {
-    background: var(--lw-menu-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-.lw-menu-backdrop {
-  position: absolute;
-  inset: 0;
-  cursor: default;
-}
-.lw-menu ul {
-  position: relative;
-  display: grid;
-  gap: 2px;
-}
-.lw-menu li {
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 200ms ease,
-    transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.lw-menu[data-open="1"] li {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 360ms ease calc(90ms + var(--i, 0) * 50ms),
-    transform 460ms cubic-bezier(0.23, 1, 0.32, 1)
-      calc(90ms + var(--i, 0) * 50ms);
-}
-.lw-menu a {
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-}
-
 /* The pillars' copy (round 9). Round 10 ("it feels a bit instant", "more breathing room"):
    timed, not scrubbed. The form variant sets each beat's data-state: "in" plays the
    entrance; "above" (the story has passed it) or no state (below: not reached yet) is where
@@ -571,14 +440,6 @@ html[data-lw-theming]::view-transition-new(root) {
 }
 html[data-lw-content="on"] .lw-copy {
   display: none;
-}
-/* Round 13: under the frosted phone menu the copy would blur into dark smudges; it steps
-   out while the menu is open. */
-.lw-copy {
-  transition: opacity 240ms ease;
-}
-html[data-lw-menu] .lw-copy {
-  opacity: 0;
 }
 .lw-copy-beat {
   position: absolute;
@@ -736,17 +597,12 @@ html[data-lw-menu] .lw-copy {
     height: 52px;
     padding: 0 6px 0 18px;
   }
-  .lw-nav-links,
-  .lw-nav-drop,
-  .lw-cta {
-    display: none;
-  }
-  /* Round 16: the theme switch stays in the pill, just before Menu. */
+  /* Round 16: no Menu any more (with Services gone it would have held "Let's talk" alone),
+     so the theme switch and "Let's talk" sit in the pill, as on wide screens. */
+  /* At 320px the brand, the switch and the button leave about 4px spare with this margin. */
   .lw-nav-actions {
+    margin-left: 8px;
     margin-right: 2px;
-  }
-  .lw-menu-button {
-    display: inline-flex;
   }
   .lw-copy-title,
   .lw-copy-services {
@@ -790,10 +646,6 @@ html[data-lw-menu] .lw-copy {
   html[data-lw-theming]::view-transition-old(root),
   html[data-lw-theming]::view-transition-new(root) {
     animation-duration: 200ms;
-  }
-  .lw-menu li,
-  .lw-menu[data-open="1"] li {
-    transform: none;
   }
   .lw-cta-fill::before {
     animation: none;
