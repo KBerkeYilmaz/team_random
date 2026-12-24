@@ -75,6 +75,15 @@ export default tseslint.config(
       "out/**",
       "coverage/**",
       "next-env.d.ts",
+      // AUDIT #172 (issue #172): `.context/` is Conductor's gitignored,
+      // workspace-local scratch folder (ephemeral — see root CLAUDE.md, Mandatory
+      // rule 1); agents keep throwaway test scripts and notes in it. Flat config
+      // does NOT read `.gitignore`, so `eslint .` was linting that scratch and
+      // `npm run lint` failed on files that are never committed (one workspace hit
+      // 5 errors, all from gitignored scratch scripts). It is never source, so it
+      // is ignored like the build output above. lint-staged is unaffected: it only
+      // sees staged files, and `.context/` is never staged.
+      ".context/**",
     ],
   },
 
