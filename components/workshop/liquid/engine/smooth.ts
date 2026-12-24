@@ -57,6 +57,9 @@ export type LenisGlobal = typeof globalThis & { __lwLenis?: Lenis };
 /** Wheel silence (ms) that ends a gesture. Trackpad momentum keeps one gesture going. */
 const GESTURE_GAP = 180;
 
+/** Finger travel (px) under which a touch is a tap, not a swipe (about iOS's own slop). */
+const TAP_SLOP = 10;
+
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
@@ -541,7 +544,13 @@ export class SmoothScroll {
     // direction is the finger's (a swipe made mid-glide may start behind its stop, which
     // must not read as a swipe back).
     const projected = pos + v * 0.18;
-    const dir = Math.sign(this.touch.raw) || Math.sign(v);
+    // Round 16: a tap is not a swipe. A finger that barely moved has no direction of its
+    // own, and the page's speed was a bad stand-in for one: a tap that lifted within a
+    // frame of catching a glide (before the page's measured speed had decayed) counted as
+    // a flick in the glide's direction and skipped a stop. A tap now resumes the glide it
+    // caught (`from` is the stop that glide was heading for) or springs back onto this one.
+    const dir =
+      Math.abs(this.touch.raw) < TAP_SLOP ? 0 : Math.sign(this.touch.raw);
     let to = from;
     if (dir !== 0) {
       const next = clamp(from + dir, 0, stops.length - 1);
