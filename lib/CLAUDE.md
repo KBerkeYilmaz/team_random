@@ -17,13 +17,19 @@ runtime.)
   `user`/`account` collections. **Locked down while there's no login page (#180):** public
   sign-up is closed (`disableSignUp: true`; admins still create accounts via the admin
   plugin's `createUser`, used by `app/api/user/route.ts`), and `disabledPaths` answers 404
-  for both `/sign-up/email` and `/sign-in/email`, so email sign-in is switched off. To
-  re-enable sign-in when a new login page ships, remove `"/sign-in/email"` from
-  `disabledPaths`. Rate limits use `storage: "database"` (Mongo collection `rateLimit`, on
-  in production only) with a strict `/sign-in/email` rule (5 per 15 min) and
-  `/get-session` exempt. The client IP comes from Vercel's `x-vercel-forwarded-for` /
-  `x-forwarded-for`. Read the in-file CAVEAT first: in better-auth 1.6.23, DB-store
-  pruning doesn't honour the 15-min window.
+  for both `/sign-up/email` and `/sign-in/email`, so email sign-in is switched off. Rate
+  limits use `storage: "database"` (Mongo collection `rateLimit`, on in production only)
+  with a strict `/sign-in/email` rule (5 per 15 min) and `/get-session` exempt. The client
+  IP comes from Vercel's `x-vercel-forwarded-for` / `x-forwarded-for`.
+  **To re-enable sign-in** when a new login page ships:
+  1. First, make the 15-minute window real. In better-auth 1.6.23 the database store
+     prunes rows older than max(`rateLimit.window`, 60 s), so today the window is
+     in practice about a minute (see the LIMIT note on `customRules` in `auth.ts`).
+     Raise `rateLimit.window`, or move to `secondaryStorage` / `customStorage`.
+  2. Re-run the prune check: 5 failed sign-ins, then 429; past 60 s, two requests to
+     another auth path about 11 s apart; the next sign-in must still answer 429.
+  3. Then remove `"/sign-in/email"` from `disabledPaths`. Nothing else in the config
+     changes. Keep `"/sign-up/email"` disabled.
   `auth.test.ts` pins all of this through the real `auth.handler`, offline (`mongodb`
   is mocked).
 - `auth-client.ts` — Better Auth **browser** client: `authClient`, `useSession`,

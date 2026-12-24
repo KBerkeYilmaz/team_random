@@ -84,12 +84,16 @@ export const auth = betterAuth({
   //   is pure attack surface for password guessing against the admin accounts,
   //   so it answers 404 for now.
   //
-  // HOW TO TURN SIGN-IN BACK ON (when the new login page ships): remove
-  // "/sign-in/email" from this list. Nothing else needs to change. The stricter
-  // sign-in rate limit in `rateLimit.customRules` below is already in place and
-  // applies the moment the path is reachable. Keep "/sign-up/email" here.
-  // (Before relying on the exact 15-minute figure, read the CAVEAT in the
-  // `rateLimit` block.)
+  // HOW TO TURN SIGN-IN BACK ON (when the new login page ships): the switch
+  // itself is one line. Remove "/sign-in/email" from this list and change
+  // nothing else here. The stricter sign-in rule in `rateLimit.customRules` is
+  // already in place and applies as soon as the path is reachable. Keep
+  // "/sign-up/email" in the list.
+  // BEFORE flipping it, read the LIMIT note on `customRules` below: in
+  // better-auth 1.6.23 the 15-minute window holds for only about a minute with
+  // database storage. Make it real first (raise `rateLimit.window`, or move to
+  // `secondaryStorage` / `customStorage`), then re-run the prune check
+  // described in lib/CLAUDE.md.
   disabledPaths: ["/sign-up/email", "/sign-in/email"],
   // AUDIT #180: rate limits that actually hold on Vercel.
   rateLimit: {
@@ -113,26 +117,34 @@ export const auth = betterAuth({
     // schema or indexes (MongoDB creates the collection on the first insert).
     // The flip side is that `key` has no unique index, so two truly concurrent
     // first requests for one key can insert duplicate rows, and lookups are
-    // unindexed. Both are harmless at this site's traffic. A unique index on
-    // `rateLimit.key` is a cheap follow-up hardening.
+    // unindexed. Both are harmless at this site's traffic.
     //
-    // CAVEAT (better-auth 1.6.23): the database store prunes old rows using
-    // `max(global window, built-in special-rule windows)`, which is 60 s with our
-    // defaults, and it doesn't take the `customRules` windows below into
-    // account. Pruning runs whenever any key's window rolls over, so a
-    // `/sign-in/email` lockout row can be deleted about a minute after the last
-    // allowed attempt, well before 15 minutes. Verified by hand: after 5
-    // failures, two `/api/auth/ok` requests about 11 s apart, sent roughly 70 s
-    // later, cleared the lockout. That is still far stricter than the built-in 3
-    // per 10 s, and it is inert while "/sign-in/email" is in `disabledPaths`
-    // (that 404 is answered before the limiter). It must be addressed before
-    // sign-in is re-enabled, if the full 15-minute window matters.
+    // Write cost: the limiter runs in the router's `onRequest`, before route
+    // matching, so EVERY rate-limited request writes a row keyed by its path,
+    // including requests to paths that don't exist under `/api/auth/*`. Random
+    // paths can therefore add rows faster than pruning removes them. That's an
+    // accepted cost of `storage: "database"` for #180. Bounding it (a unique
+    // index on `key`, expiring rows, or a `customStorage` that folds unknown
+    // paths into one bucket) is left as a follow-up.
     storage: "database",
     customRules: {
-      // Stricter than the built-in sign-in rule (3 requests per 10 s for every
-      // `/sign-in*` path): 5 attempts per 15 minutes per client IP. Inert while
-      // the path is in `disabledPaths`; it takes over automatically once sign-in
-      // is re-enabled.
+      // Intended: 5 attempts per 15 minutes per client IP, stricter than the
+      // built-in sign-in rule (3 requests per 10 s for every `/sign-in*` path).
+      //
+      // LIMIT (better-auth 1.6.23), stated plainly: the database store prunes
+      // rows older than max(rateLimit.window, the built-in 60 s windows), and it
+      // ignores the `customRules` windows (`deleteExpiredRows` in
+      // dist/api/rate-limiter/index.mjs). Pruning runs every time ANY key's
+      // window resets, so in practice this 15-minute window lasts about a
+      // minute: 5 tries per ~60-70 s. Reproduced with a scratch script (memory
+      // adapter, `storage: "database"`, a faked clock). After 6 sign-ins (5x
+      // 401, then 429), it still answered 429 at +61 s. Two `/api/auth/ok`
+      // requests from the same IP at +61 s and +72 s triggered a prune, and the
+      // next sign-in answered 401 instead of 429. That still beats the
+      // built-in 3 per 10 s. Nothing is reachable today, because
+      // "/sign-in/email" is in `disabledPaths` and that 404 is answered before
+      // the limiter. Make the window real before re-enabling sign-in (see
+      // `disabledPaths` above).
       "/sign-in/email": { window: 15 * 60, max: 5 },
       // `false` turns the limiter OFF for this path: `resolveRateLimitConfig`
       // returns null before any storage read or write (better-auth 1.6.23,
