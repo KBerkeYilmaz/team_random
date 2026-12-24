@@ -6,7 +6,7 @@ use the action-only `requireAdmin()`), so get them right.
 ## Routes & guards
 | Route | Handlers | Guard |
 |---|---|---|
-| `auth/[...all]` | GET, POST (`toNextJsHandler(auth)`) | Better Auth internal |
+| `auth/[...all]` | GET, POST (`toNextJsHandler(auth)`) | Better Auth internal. `/sign-up/email` + `/sign-in/email` answer **404** while there's no login page (#180, `disabledPaths`; see `lib/CLAUDE.md`) |
 | `user` | POST only (GET was deliberately removed) | **Admin** via `auth.api.createUser`; role forced to `"user"` server-side — never from the body |
 | `email` | POST (contact form) + GET (inbox) | POST **open by design**; GET **admin-gated** (`getSession` + `role !== "admin"` → 401) |
 | `email/count` | GET (unread count) | **Admin-gated** (same 401 pattern) |
