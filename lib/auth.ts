@@ -16,12 +16,13 @@
 // consolidating the two pools and DEFERRED it for exactly that reason; both pools
 // now at least read the URI from the same validated source (lib/env.ts). See
 // docs/migration/phase2/db-env-hardening.md.
+import bcrypt from "bcrypt";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { admin } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
-import bcrypt from "bcrypt";
+
 import { env } from "@/lib/env";
 
 // The native driver connects lazily on first operation — no await required.
@@ -40,10 +41,133 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    // AUDIT #180: public self-service sign-up is CLOSED. Before this, email/password
+    // was enabled with no `disableSignUp`, so anyone on the internet could
+    // `POST /api/auth/sign-up/email` and create an account. That account got role
+    // "user" and could not reach the admin-only dashboard, but it still landed in
+    // our production `user`/`account` collections, and any future check that only
+    // asks "is there a session?" (rather than "is this an admin?") would let it in.
+    //
+    // With this flag set, Better Auth's sign-up endpoint throws
+    // EMAIL_PASSWORD_SIGN_UP_DISABLED itself (better-auth 1.6.23,
+    // dist/api/routes/sign-up.mjs, the first check inside the handler). The path
+    // is ALSO listed in `disabledPaths` below, which answers 404 before the
+    // handler even runs. This flag is the second, independent lock: it keeps
+    // sign-up closed even if someone later trims `disabledPaths`.
+    //
+    // Admins can still create accounts. `app/api/user/route.ts` calls
+    // `auth.api.createUser`, which is the admin plugin's own `/admin/create-user`
+    // endpoint (dist/plugins/admin/routes.mjs). That endpoint never reads
+    // `emailAndPassword.disableSignUp`; it authorizes the caller's session
+    // against the admin role and calls the internal adapter directly, so this flag
+    // does not affect it.
+    disableSignUp: true,
     // Preserve existing bcrypt hashes so migrated users keep their passwords.
     password: {
       hash: (password) => bcrypt.hash(password, env.SALT_ROUNDS),
       verify: ({ hash, password }) => bcrypt.compare(password, hash),
+    },
+  },
+  // AUDIT #180: both email/password entry points are switched OFF at the router.
+  // Better Auth checks `disabledPaths` first in its router `onRequest` hook
+  // (better-auth 1.6.23, dist/api/index.mjs) and answers a plain-text
+  // `404 Not Found` straight away: before the rate limiter, before any plugin
+  // hook, before the endpoint handler, and therefore before any database call.
+  // A disabled path costs one string comparison, so password-guessing traffic
+  // against it can't make us write to Mongo. Paths are matched after the
+  // `/api/auth` base path is stripped (trailing slashes are trimmed too), so the
+  // entries are written relative to it.
+  //
+  // - "/sign-up/email": public sign-up is closed (see `disableSignUp` above).
+  // - "/sign-in/email": WHY SIGN-IN IS OFF. Issue #179 removes the login page,
+  //   and nothing signs in until a new login page ships. An endpoint nobody uses
+  //   is pure attack surface for password guessing against the admin accounts,
+  //   so it answers 404 for now.
+  //
+  // HOW TO TURN SIGN-IN BACK ON (when the new login page ships): remove
+  // "/sign-in/email" from this list. Nothing else needs to change. The stricter
+  // sign-in rate limit in `rateLimit.customRules` below is already in place and
+  // applies the moment the path is reachable. Keep "/sign-up/email" here.
+  // (Before relying on the exact 15-minute figure, read the CAVEAT in the
+  // `rateLimit` block.)
+  disabledPaths: ["/sign-up/email", "/sign-in/email"],
+  // AUDIT #180: rate limits that actually hold on Vercel.
+  rateLimit: {
+    // `enabled` is deliberately NOT set. Better Auth's default is
+    // `options.rateLimit?.enabled ?? isProduction` (better-auth 1.6.23,
+    // dist/context/create-context.mjs), so limiting is ON in production
+    // (NODE_ENV === "production", i.e. Vercel and `next start`) and OFF in
+    // `next dev` and Vitest. Local development and the test suite are never
+    // throttled, and we don't hard-code a value that would drift from that.
+    //
+    // Database storage, not the default in-memory map. Each Vercel function
+    // instance has its own memory, so an in-memory counter is per-instance and
+    // resets on every cold start; an attacker spread across instances is never
+    // counted. Storing counters in MongoDB gives every instance the same counters.
+    //
+    // Where they land: Better Auth's model `rateLimit` (the default
+    // `rateLimit.modelName`), and our `mongodbAdapter(db, { client })` keeps
+    // `usePlural: false`, so the collection is `rateLimit` in the same database
+    // as `user`/`account`. Each document is `{ key: "<ip>|<path>", count,
+    // lastRequest }`. NO MIGRATION IS NEEDED: the MongoDB adapter creates no
+    // schema or indexes (MongoDB creates the collection on the first insert).
+    // The flip side is that `key` has no unique index, so two truly concurrent
+    // first requests for one key can insert duplicate rows, and lookups are
+    // unindexed. Both are harmless at this site's traffic. A unique index on
+    // `rateLimit.key` is a cheap follow-up hardening.
+    //
+    // CAVEAT (better-auth 1.6.23): the database store prunes old rows using
+    // `max(global window, built-in special-rule windows)`, which is 60 s with our
+    // defaults, and it doesn't take the `customRules` windows below into
+    // account. Pruning runs whenever any key's window rolls over, so a
+    // `/sign-in/email` lockout row can be deleted about a minute after the last
+    // allowed attempt, well before 15 minutes. Verified by hand: after 5
+    // failures, two `/api/auth/ok` requests about 11 s apart, sent roughly 70 s
+    // later, cleared the lockout. That is still far stricter than the built-in 3
+    // per 10 s, and it is inert while "/sign-in/email" is in `disabledPaths`
+    // (that 404 is answered before the limiter). It must be addressed before
+    // sign-in is re-enabled, if the full 15-minute window matters.
+    storage: "database",
+    customRules: {
+      // Stricter than the built-in sign-in rule (3 requests per 10 s for every
+      // `/sign-in*` path): 5 attempts per 15 minutes per client IP. Inert while
+      // the path is in `disabledPaths`; it takes over automatically once sign-in
+      // is re-enabled.
+      "/sign-in/email": { window: 15 * 60, max: 5 },
+      // `false` turns the limiter OFF for this path: `resolveRateLimitConfig`
+      // returns null before any storage read or write (better-auth 1.6.23,
+      // dist/api/rate-limiter/index.mjs). Every page view calls
+      // `/get-session`, and with database storage each limited request would
+      // cost a Mongo read and write, so the busiest read-only endpoint stays
+      // unmetered.
+      "/get-session": false,
+    },
+  },
+  advanced: {
+    ipAddress: {
+      // AUDIT #180: the client-IP source for the per-IP rate-limit keys. Better
+      // Auth's default reads only `x-forwarded-for`. Vercel's request-headers
+      // docs (https://vercel.com/docs/headers/request-headers) define
+      // `x-forwarded-for` as "the public IP address of the client that made the
+      // request" and say Vercel "currently overwrite[s] the X-Forwarded-For
+      // header and do[es] not forward external IPs ... to prevent IP spoofing".
+      // `x-vercel-forwarded-for` is documented as "identical to the
+      // x-forwarded-for header". It is listed first because it is the one an
+      // extra proxy placed in front of Vercel would not overwrite. The headers
+      // are tried in order; the first one that yields a valid IP wins. (Custom,
+      // client-supplied X-Forwarded-For values are only honoured with Vercel's
+      // paid Enterprise "trusted proxy", which we don't use.)
+      //
+      // Note: in better-auth 1.6 `getIPFromHeader` (@better-auth/core,
+      // dist/utils/ip.mjs) returns null for a header holding SEVERAL
+      // comma-separated IPs unless `trustedProxies` is configured, because the
+      // leftmost entry of a proxy chain is spoofable. This setup works because
+      // Vercel puts a single client IP in each header (it overwrites them with
+      // "the public IP address of the client"). If no IP resolves in
+      // production, Better Auth falls back to one shared `no-trusted-ip` bucket
+      // per path and logs a warning (dist/api/rate-limiter/index.mjs). A missing
+      // header therefore degrades to a stricter, shared limit, not a bypass.
+      ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"],
     },
   },
   plugins: [
