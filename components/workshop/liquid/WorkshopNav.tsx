@@ -133,8 +133,9 @@ export default function WorkshopNav() {
 
   /**
    * Story links glide through the story instead of jumping to the anchor. On phones this
-   * relies on the engine leaving nav touches alone (engine/smooth.ts, onInput), or a tap's
-   * release would spring the page to a stop and cancel the glide.
+   * relies on the engine's swipe pager giving way to a glide marked initiator "nav"
+   * (engine/smooth.ts, frame), or a tap's release would spring the page to a stop and
+   * cancel the glide.
    */
   const goTo = useCallback(
     (key: string, fallback: string) => (event: React.MouseEvent) => {

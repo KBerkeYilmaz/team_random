@@ -258,6 +258,25 @@ export class SmoothScroll {
     this.lastFrame = now;
     // Touch: the spring that carries the page onto the chosen stop.
     if (this.glide && (locked || !takeTouch)) this.glide = null;
+    // Round 16: a nav link's glide (WorkshopNav's scrollToBeat) outranks that spring. A tap
+    // on the nav is a touch like any other, so its release springs the page onto a stop,
+    // and a swipe made just before the tap leaves its spring running. Each step of the
+    // spring sets the scroll at once, which stopped the glide the tap's click had just
+    // started: from the contact beat the brand left the page there or nudged it on a stop,
+    // and a tap made while a swipe was still gliding landed where the swipe was going.
+    // (Skipping the pager for touches on the nav fixed only the first case, and handed
+    // the nav's touches to Lenis, which cancels the touchend of a tap that drifts a
+    // pixel: Safari then drops the click.)
+    const initiator = (
+      this.lenis.userData as { initiator?: string } | undefined
+    )?.initiator;
+    if (
+      this.glide &&
+      this.lenis.isScrolling === "smooth" &&
+      initiator === "nav"
+    ) {
+      this.glide = null;
+    }
     if (this.glide && dt > 0) this.stepGlide(dt);
     this.lenis.raf(now);
 
@@ -404,18 +423,6 @@ export class SmoothScroll {
     const now = performance.now();
     const target = data.event.target as Element | null;
     if (target?.closest?.("[data-lw-panel]")) return true;
-    // Round 16: a touch on the nav is a tap on a control, not a swipe. Through onTouch the
-    // pager read a tap's release as a swipe and sprang the page to a stop, rewriting the
-    // scroll every frame. That cancelled the glide the tap had just started: from the
-    // contact beat, tapping the brand on a phone left the page there or nudged it on to
-    // the next stop. Touches only: the wheel over the pill still goes through the catch
-    // below.
-    if (
-      data.event.type.startsWith("touch") &&
-      target?.closest?.("[data-lw-nav]")
-    ) {
-      return true;
-    }
     this.handled = null;
     this.pendingBack = null;
     if (data.event.type.startsWith("touch")) return this.onTouch(data, now);
