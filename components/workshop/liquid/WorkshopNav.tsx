@@ -32,7 +32,11 @@
 // - The glass and link tokens for the vivid orange changed (workshop.css): at 0.2 alpha the
 //   glass had nothing to refract over a flat orange and read as a lighter orange band, and
 //   the links were faint.
+// - Mid-round the user asked for a light / dark switch on the nav: it sits in the actions
+//   group, before "Let's talk" (see toggleTheme below).
+import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { clamp, damp, springConstants } from "./engine/scroll";
@@ -249,6 +253,61 @@ export default function WorkshopNav() {
   );
   const close = useCallback(() => setOpen(false), []);
 
+  // Round 16, the user (mid-round): "we need a light dark mode switch on navbar somehow my
+  // brother, both modes are looking pretty cool". One button between the vivid orange (the
+  // site's dark theme) and the porcelain (its light theme); the engine already follows
+  // next-themes' class on <html> and eases the liquid across.
+  //
+  // Why it doesn't just call setTheme: next-themes 0.3 applies the class only once React has
+  // re-rendered, and the layout's disableTransitionOnChange switches every CSS transition
+  // off while it does. The liquid would ease while the nav's glass and the copy snapped. So
+  // the class flips right here, inside a view transition, and the whole page crossfades
+  // (workshop.css: html[data-lw-theming]); the icon turns over as its own named part.
+  // setTheme still runs, to persist the choice and keep next-themes in step (it re-applies
+  // the same class). Without the View Transitions API it simply switches, and the liquid
+  // still eases.
+  const { resolvedTheme, setTheme } = useTheme();
+  // The theme is only known on the client: until hydration the button claims no state (the
+  // icon itself is picked by CSS from html.dark, so it is right from the first paint).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // The latest switch's transition, and the theme it is heading to. While a view transition
+  // runs, the browser swallows mouse clicks (its overlay covers the page for those 420ms),
+  // but key presses still reach the focused button. So a quick second Enter starts a new
+  // transition before the first has flipped the class: it reads the theme from here
+  // (otherwise both presses would pick the same theme). And the first transition finishing
+  // must not take the crossfade's styling away from the second. Checked: two quick presses
+  // come back to the start, three flip it.
+  const themingRef = useRef<ViewTransition | null>(null);
+  const headingRef = useRef<"light" | "dark" | null>(null);
+  const toggleTheme = useCallback(() => {
+    const html = document.documentElement;
+    const current =
+      headingRef.current ??
+      (html.classList.contains("dark") ? "dark" : "light");
+    const next = current === "dark" ? "light" : "dark";
+    const apply = () => {
+      html.classList.remove("light", "dark");
+      html.classList.add(next);
+      html.style.colorScheme = next;
+      setTheme(next);
+    };
+    if (!("startViewTransition" in document)) {
+      apply();
+      return;
+    }
+    html.dataset.lwTheming = "1";
+    headingRef.current = next;
+    const transition = document.startViewTransition(apply);
+    themingRef.current = transition;
+    transition.finished.finally(() => {
+      if (themingRef.current !== transition) return;
+      themingRef.current = null;
+      headingRef.current = null;
+      delete html.dataset.lwTheming;
+    });
+  }, [setTheme]);
+
   return (
     <nav data-lw-nav="" aria-label="Main" className="lw-nav">
       <div ref={pillRef} className="lw-nav-pill">
@@ -273,9 +332,24 @@ export default function WorkshopNav() {
         </div>
         <span ref={dropRef} className="lw-nav-drop" aria-hidden="true" />
 
-        {/* Round 16: the actions. The Log in link comes here next round, with the login
-            page, as a quiet text link left of "Let's talk". */}
+        {/* Round 16: the actions: the theme switch, then "Let's talk". The Log in link comes
+            here next round, with the login page, as a quiet text link between the two. On
+            phones the switch stays in the pill, beside Menu. */}
         <div className="lw-nav-actions">
+          <button
+            type="button"
+            className="lw-theme"
+            aria-label="Dark mode"
+            aria-pressed={mounted ? resolvedTheme === "dark" : undefined}
+            onClick={toggleTheme}
+          >
+            {/* The current mode: the moon on the vivid orange (dark), the sun on the
+                porcelain (light). */}
+            <span className="lw-theme-icon" aria-hidden="true">
+              <Sun className="lw-theme-sun" size={18} strokeWidth={1.75} />
+              <Moon className="lw-theme-moon" size={18} strokeWidth={1.75} />
+            </span>
+          </button>
           <a
             ref={ctaRef}
             href="#cta"

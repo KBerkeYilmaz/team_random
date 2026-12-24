@@ -288,11 +288,45 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   opacity: 0;
   pointer-events: none;
 }
-/* Round 16: the actions: "Let's talk" (Log in joins it, on its left, next round). */
+/* Round 16: the theme switch, then "Let's talk" (Log in joins between them next round). */
 .lw-nav-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.lw-theme {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--lw-nav-text);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lw-theme:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lw-theme:hover {
+    color: var(--lw-ink);
+    background-color: var(--lw-nav-hover);
+  }
+}
+/* Both glyphs are in the markup; html.dark picks one, so it is right from the first paint.
+   The wrapper is its own part in the theme switch's view transition (it turns over). */
+.lw-theme-icon {
+  display: grid;
+  view-transition-name: lw-theme-icon;
+}
+.lw-theme-icon > svg {
+  grid-area: 1 / 1;
+}
+html.dark .lw-theme-sun,
+html:not(.dark) .lw-theme-moon {
+  display: none;
 }
 .lw-cta {
   position: relative;
@@ -373,6 +407,7 @@ html[data-liquid-workshop][data-lw-ink="light"] {
 }
 .lw-brand:focus-visible,
 .lw-nav-link:focus-visible,
+.lw-theme:focus-visible,
 .lw-cta:focus-visible,
 .lw-menu-button:focus-visible,
 .lw-menu a:focus-visible {
@@ -415,6 +450,36 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   border-radius: 50%;
   background: var(--lw-drop);
   box-shadow: 0 0 10px 2px var(--lw-drop-glow);
+}
+
+/* Round 16: the theme switch crossfades the whole page. WorkshopNav flips the theme class
+   inside a view transition and marks html[data-lw-theming] meanwhile, so these rules only
+   touch that transition. The liquid also eases across in the engine, under the fade. */
+html[data-lw-theming]::view-transition-old(root),
+html[data-lw-theming]::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The icon turns over: the old one rolls out, the new one rolls in. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lw-theming]::view-transition-old(lw-theme-icon) {
+    animation: lw-theme-out 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  html[data-lw-theming]::view-transition-new(lw-theme-icon) {
+    animation: lw-theme-in 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+@keyframes lw-theme-out {
+  to {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+}
+@keyframes lw-theme-in {
+  from {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.4);
+  }
 }
 
 /* Phones: brand + Menu. Round 13 ("background drop elements are a bit too much, a simple
@@ -670,6 +735,10 @@ html[data-lw-menu] .lw-copy {
   .lw-cta {
     display: none;
   }
+  /* Round 16: the theme switch stays in the pill, just before Menu. */
+  .lw-nav-actions {
+    margin-right: 2px;
+  }
   .lw-menu-button {
     display: inline-flex;
   }
@@ -706,10 +775,15 @@ html[data-lw-menu] .lw-copy {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Round 16: the nav fades in on load instead of settling in. */
+  /* Round 16: the nav fades in on load instead of settling in; the theme crossfade is
+     shorter (and the icon simply crossfades, see above). */
   .lw-nav-pill {
     animation-name: lw-fade-in;
     animation-duration: 300ms;
+  }
+  html[data-lw-theming]::view-transition-old(root),
+  html[data-lw-theming]::view-transition-new(root) {
+    animation-duration: 200ms;
   }
   .lw-menu li,
   .lw-menu[data-open="1"] li {
