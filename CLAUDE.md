@@ -46,7 +46,7 @@ A phased modernization is under way, tracked by epic **#81**. **Phase status, sc
 - **Minimal, focused diffs.** Change only what the issue requires; keep edits surgical and additive. Do not churn, reformat, or refactor unrelated code in the same PR.
 - **Surface new concerns; don't smuggle them in.** If, mid-task, you discover a new issue/bug/cleanup whose fix would breach the minimal-diff / one-PR-one-issue rule, **pause and ask the user** whether to open a separate issue + PR for it (the default) or fold it into the current one. Never silently bundle an unrelated change, and never silently drop the finding.
 - **Before opening the PR, run `/doc-sync`.** After your changes are made and before you open/merge, the `doc-sync` skill (`.claude/skills/doc-sync/SKILL.md`) walks the `CLAUDE.md` waterfall, `docs/migration/`, and the touched issue/PR/epic, reconciling whatever the change made stale and printing an auditable summary so the next agent fits in seamlessly. It is the **semantic** counterpart to the mechanical `npm run check:docs` — run both.
-- End commit messages with: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
+- End commit messages with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ### Verify empirically
 Do not assert that something works — show it (a build, tests, or a real run). Prefer additive diffs; do not churn working code.
