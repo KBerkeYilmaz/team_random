@@ -404,6 +404,18 @@ export class SmoothScroll {
     const now = performance.now();
     const target = data.event.target as Element | null;
     if (target?.closest?.("[data-lw-panel]")) return true;
+    // Round 16: a touch on the nav is a tap on a control, not a swipe. Through onTouch the
+    // pager read a tap's release as a swipe and sprang the page to a stop, rewriting the
+    // scroll every frame. That cancelled the glide the tap had just started: from the
+    // contact beat, tapping the brand on a phone left the page there or nudged it on to
+    // the next stop. Touches only: the wheel over the pill still goes through the catch
+    // below.
+    if (
+      data.event.type.startsWith("touch") &&
+      target?.closest?.("[data-lw-nav]")
+    ) {
+      return true;
+    }
     this.handled = null;
     this.pendingBack = null;
     if (data.event.type.startsWith("touch")) return this.onTouch(data, now);
