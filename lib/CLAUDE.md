@@ -9,6 +9,12 @@ Read before adding or editing anything here. These modules are imported across
 never read `process.env` directly** in app code. (The only sanctioned direct reader is
 the standalone migration script under `scripts/migrations/`, which runs outside the app
 runtime.)
+**Separately, one narrow class of variables is exempt:** build and platform constants
+that Next.js and Vercel set — `NODE_ENV`, and Vercel's system environment variables such
+as `VERCEL_ENV` — may be read from `process.env` directly, in app code too. They are not
+app configuration, and `lib/env.ts` is server-only and fail-fast: a client component
+can't import it, and a page shouldn't fail at boot on a blank app secret just to learn
+that it is a preview build. Everything the app configures still goes through `lib/env.ts`.
 
 ## What's here
 - `auth.ts` — Better Auth **server** instance: its own native `MongoClient` pool
