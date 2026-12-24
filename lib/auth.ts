@@ -111,8 +111,9 @@ export const auth = betterAuth({
     // - Why not `storage: "database"` (it was tried, and the #180 security
     //   review rejected it, Medium / availability): Better Auth runs the
     //   limiter in the router's `onRequest` for EVERY request, before route
-    //   matching (dist/api/index.mjs), and keys rows by `<ip>|<path as sent>`
-    //   (dist/api/rate-limiter/index.mjs). With database storage, any
+    //   matching (dist/api/index.mjs), and keys rows by `<ip>|<request path>`
+    //   (base path and trailing slashes stripped, otherwise as sent;
+    //   dist/api/rate-limiter/index.mjs). With database storage, any
     //   anonymous request to a new `/api/auth/<random>` path, even one that
     //   doesn't exist, inserted a row into a collection in the production
     //   database, and nothing bounded that growth. Reproduced with a scratch
