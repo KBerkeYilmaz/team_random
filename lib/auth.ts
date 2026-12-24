@@ -95,7 +95,8 @@ export const auth = betterAuth({
   // `secondaryStorage` / `customStorage`), then re-run the prune check
   // described in lib/CLAUDE.md.
   disabledPaths: ["/sign-up/email", "/sign-in/email"],
-  // AUDIT #180: rate limits that actually hold on Vercel.
+  // AUDIT #180: rate limits shared across Vercel instances (see the KNOWN RISK
+  // and LIMIT notes below for what this store does NOT yet guarantee).
   rateLimit: {
     // `enabled` is deliberately NOT set. Better Auth's default is
     // `options.rateLimit?.enabled ?? isProduction` (better-auth 1.6.23,
@@ -117,7 +118,8 @@ export const auth = betterAuth({
     // schema or indexes (MongoDB creates the collection on the first insert).
     // The flip side is that `key` has no unique index, so two truly concurrent
     // first requests for one key can insert duplicate rows, and lookups are
-    // unindexed. Both are harmless at this site's traffic.
+    // unindexed. At normal traffic that's harmless. Under attack it isn't; see
+    // KNOWN RISK below.
     //
     // KNOWN RISK, row growth (flagged by the #180 security review; not yet
     // fixed): the limiter runs in the router's `onRequest` BEFORE route
@@ -132,12 +134,16 @@ export const auth = betterAuth({
     // An anonymous client can therefore grow it at will. Note what does NOT fix
     // this: a unique index on `key` makes lookups cheaper but doesn't limit row
     // count, and a MongoDB TTL index can't expire rows on `lastRequest`, which
-    // is a number (TTL indexes need a Date). Real fixes: a `customStorage` with
-    // a Date expiry + TTL index that folds unknown paths into one per-IP bucket,
-    // a `secondaryStorage` with per-key TTL, or an exact-path allowlist in
-    // `customRules` ending in a `"/**": false` catch-all. Kept here because #180
-    // specifies `storage: "database"`. The owner decides the follow-up; the
-    // #180 pull request description records it.
+    // is a number (TTL indexes need a Date). Reproduced with a scratch script
+    // (memory adapter, `storage: "database"`, NODE_ENV=production): three
+    // requests to random paths answered 404 and left three `rateLimit` rows.
+    // Candidate fixes: a `customStorage` with a Date expiry + TTL index that
+    // folds unknown paths into one per-IP bucket, a `secondaryStorage` with
+    // per-key TTL, or an exact-path allowlist in `customRules` ending in a
+    // `"/**": false` catch-all. The same script confirmed that the catch-all
+    // leaves no rows, but it also UNMETERS every path not listed before it.
+    // Kept here because #180 specifies `storage: "database"`. The owner decides
+    // the follow-up; the #180 pull request description records it.
     storage: "database",
     customRules: {
       // Intended: 5 attempts per 15 minutes per client IP, stricter than the
