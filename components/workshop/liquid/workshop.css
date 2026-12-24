@@ -274,10 +274,16 @@ html[data-liquid-workshop][data-lw-ink="light"] {
     background-color: var(--lw-nav-hover);
   }
 }
+/* Round 16: the droplet sits 13px up from the pill's bottom, about 4px under the
+   "Services" baseline. At 8px it was 7px above the progress line along the pill's edge,
+   in the same orange. On the 443px pill that line runs under Services from the Scale beat
+   on, so the two read as a double underline. Up here the droplet groups with its word
+   (4px) rather than with the edge line (12px), and its pour into "Let's talk" still
+   clears the moon icon. */
 .lw-nav-drop {
   position: absolute;
   left: 0;
-  bottom: 8px;
+  bottom: 13px;
   width: 20px;
   height: 4px;
   border-radius: 999px;
