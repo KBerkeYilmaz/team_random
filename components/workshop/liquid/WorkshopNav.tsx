@@ -161,6 +161,11 @@ export default function WorkshopNav() {
   // setTheme still runs, to persist the choice and keep next-themes in step (it re-applies
   // the same class). Without the View Transitions API it simply switches, and the liquid
   // still eases.
+  //
+  // The workshop panel's "Theme + palette" > theme, when set to dark or light, outranks this
+  // switch in the engine, so only the glass flips and the liquid stays. The panel keeps its
+  // values on globalThis through Fast Refresh, and a full reload puts it back on "follow
+  // site".
   const { resolvedTheme, setTheme } = useTheme();
   // The theme is only known on the client: until hydration the button claims no state (the
   // icon itself is picked by CSS from html.dark, so it is right from the first paint).
