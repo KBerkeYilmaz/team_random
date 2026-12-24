@@ -18,6 +18,20 @@
 // html[data-lw-beat] and globalThis.__lwBeats. Continuous values never touch React state;
 // one rAF loop writes styles directly. Round 10: links glide there through the engine's
 // Lenis (globalThis.__lwLenis), which the menu's flood also holds still.
+//
+// Round 16, the user: "what we can do at most is to work on navbar a little bit. we can
+// remove the about and product pages for now. we are going to add login page after this
+// one, let's start simple." So:
+// - Work (the "product" pages, /works) and About (/about) are out of the nav, on wide
+//   screens and in the phone menu. Only the links went: both routes still exist.
+// - With one link left, a 1080px bar would look abandoned, so the pill now fits its
+//   content: brand, Services, then the actions group with "Let's talk".
+// - The actions group is where the Log in link goes next round, with the login page, left
+//   of "Let's talk" (and as a small link under the big ones in the phone menu). Nothing is
+//   rendered for it yet.
+// - The glass and link tokens for the vivid orange changed (workshop.css): at 0.2 alpha the
+//   glass had nothing to refract over a flat orange and read as a lighter orange band, and
+//   the links were faint.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -245,10 +259,9 @@ export default function WorkshopNav() {
           team random
         </Link>
 
+        {/* Round 16: Work and About are gone ("remove the about and product pages for
+            now"); Services is the one link left. */}
         <div className="lw-nav-links">
-          <Link href="/works" className="lw-nav-link">
-            Work
-          </Link>
           <a
             ref={servicesRef}
             href="#services"
@@ -257,21 +270,22 @@ export default function WorkshopNav() {
           >
             Services
           </a>
-          <Link href="/about" className="lw-nav-link">
-            About
-          </Link>
         </div>
         <span ref={dropRef} className="lw-nav-drop" aria-hidden="true" />
 
-        <a
-          ref={ctaRef}
-          href="#cta"
-          className="lw-cta"
-          onClick={goTo("contact", "#cta")}
-        >
-          <span className="lw-cta-fill" aria-hidden="true" />
-          <span className="lw-cta-label">Let’s talk</span>
-        </a>
+        {/* Round 16: the actions. The Log in link comes here next round, with the login
+            page, as a quiet text link left of "Let's talk". */}
+        <div className="lw-nav-actions">
+          <a
+            ref={ctaRef}
+            href="#cta"
+            className="lw-cta"
+            onClick={goTo("contact", "#cta")}
+          >
+            <span className="lw-cta-fill" aria-hidden="true" />
+            <span className="lw-cta-label">Let’s talk</span>
+          </a>
+        </div>
 
         <button
           ref={menuButtonRef}
@@ -301,23 +315,20 @@ export default function WorkshopNav() {
           tabIndex={-1}
           onClick={close}
         />
+        {/* Round 16: Work and About are out here too. Opening the menu focuses the first
+            link, so that ref moved to Services, and the stagger (--i) is renumbered. The
+            Log in link joins next round, as a small link under these two. */}
         <ul>
           <li style={{ "--i": 0 } as React.CSSProperties}>
-            <Link ref={firstMenuLinkRef} href="/works" onClick={close}>
-              Work
-            </Link>
-          </li>
-          <li style={{ "--i": 1 } as React.CSSProperties}>
-            <a href="#services" onClick={goTo(PILLARS[0].key, "#services")}>
+            <a
+              ref={firstMenuLinkRef}
+              href="#services"
+              onClick={goTo(PILLARS[0].key, "#services")}
+            >
               Services
             </a>
           </li>
-          <li style={{ "--i": 2 } as React.CSSProperties}>
-            <Link href="/about" onClick={close}>
-              About
-            </Link>
-          </li>
-          <li style={{ "--i": 3 } as React.CSSProperties}>
+          <li style={{ "--i": 1 } as React.CSSProperties}>
             <a href="#cta" onClick={goTo("contact", "#cta")}>
               Let’s talk
             </a>

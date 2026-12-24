@@ -127,10 +127,23 @@ html[data-lw-hud="off"] .lw-hud {
 html[data-liquid-workshop] {
   --lw-ink: #1c0a03;
   --lw-ink-soft: rgb(28 10 3 / 0.66);
-  --lw-glass: rgb(255 246 236 / 0.2);
-  --lw-glass-edge: rgb(255 255 255 / 0.5);
-  --lw-glass-shadow: 0 14px 40px -12px rgb(120 32 0 / 0.42);
+  /* Round 16, the vivid orange: over a flat orange the old 0.2 glass had nothing to refract
+     and read as a lighter orange band, and boosting saturation only made it more orange.
+     Now it is frostier (0.5) and barely saturated, so it reads as a pane of glass. The nav
+     links get their own darker ink (--lw-nav-text): ink-soft measured about 4:1 there, and
+     the pillar copy keeps it. The droplet and the progress line are orange liquid
+     (--lw-drop), because a cream line disappears on cream glass. */
+  --lw-glass: rgb(255 245 236 / 0.5);
+  --lw-glass-edge: rgb(255 255 255 / 0.62);
+  --lw-glass-filter: blur(20px) saturate(125%);
+  --lw-glass-shadow: 0 16px 40px -18px rgb(120 32 0 / 0.5);
+  --lw-nav-text: rgb(28 10 3 / 0.8);
+  --lw-nav-hover: rgb(28 10 3 / 0.07);
+  --lw-nav-track: rgb(28 10 3 / 0.09);
+  --lw-drop: #e84d0c;
+  --lw-drop-glow: rgb(255 96 20 / 0.5);
   --lw-cta-bg: #1c0a03;
+  --lw-cta-hover: #3b1a0b;
   --lw-cta-text: #fff4e6;
   --lw-light: #fff4e2;
   --lw-light-glow: rgb(255 220 170 / 0.95);
@@ -141,7 +154,10 @@ html[data-liquid-workshop]:not(.dark) {
   /* Porcelain: the light is the orange itself. */
   --lw-glass: rgb(255 255 255 / 0.5);
   --lw-glass-edge: rgb(255 255 255 / 0.85);
+  --lw-glass-filter: blur(18px) saturate(170%);
   --lw-glass-shadow: 0 14px 40px -14px rgb(160 60 20 / 0.28);
+  --lw-drop: #f2601a;
+  --lw-drop-glow: rgb(242 96 26 / 0.45);
   --lw-light: #f2601a;
   --lw-light-glow: rgb(242 96 26 / 0.45);
   --lw-menu-tint: rgb(255 255 255 / 0.55);
@@ -152,21 +168,32 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   --lw-ink-soft: rgb(255 243 230 / 0.68);
   --lw-glass: rgb(24 14 10 / 0.42);
   --lw-glass-edge: rgb(255 255 255 / 0.14);
+  --lw-glass-filter: blur(18px) saturate(170%);
   --lw-glass-shadow: 0 14px 40px -12px rgb(0 0 0 / 0.6);
+  --lw-nav-text: rgb(255 243 230 / 0.74);
+  --lw-nav-hover: rgb(255 255 255 / 0.08);
+  --lw-nav-track: rgb(255 255 255 / 0.14);
+  /* Ember: the light is cream, as before round 16. */
+  --lw-drop: #fff4e2;
+  --lw-drop-glow: rgb(255 220 170 / 0.95);
   --lw-cta-bg: #fff3e6;
+  --lw-cta-hover: #ffe2c6;
   --lw-cta-text: #1c0a03;
   --lw-menu-tint: rgb(20 10 6 / 0.45);
   --lw-menu-solid: #1a0f0b;
 }
 
-/* No transform on the nav itself: it would trap the fixed-position menu inside it. */
+/* No transform on the nav itself: it would trap the fixed-position menu inside it.
+   Round 16: only as wide as what it holds (it was min(1080px, 100vw - 32px), which now
+   left one link alone in the middle of a long bar), centred by the auto margins. */
 .lw-nav {
   position: fixed;
   top: 16px;
   left: 0;
   right: 0;
   z-index: 60;
-  width: min(1080px, calc(100vw - 32px));
+  width: fit-content;
+  max-width: calc(100vw - 32px);
   margin: 0 auto;
   color: var(--lw-ink);
 }
@@ -182,8 +209,21 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.35),
     var(--lw-glass-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: var(--lw-glass-filter);
+  backdrop-filter: var(--lw-glass-filter);
+  /* Round 16: it settles in once, on load (on the pill, not .lw-nav: see above). */
+  animation: lw-nav-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+@keyframes lw-nav-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.97);
+  }
+}
+@keyframes lw-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 .lw-brand {
   display: inline-flex;
@@ -201,18 +241,17 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   /* A drop: one sharp corner, turned to point up. */
   border-radius: 0 50% 50% 50%;
   transform: rotate(45deg);
-  background: radial-gradient(circle at 40% 40%, #fffaf0, #ffc98f 50%, #ea580c);
-  box-shadow: 0 0 12px var(--lw-light-glow);
+  /* Round 16: a deeper orange body (it was #ffc98f to #ea580c), so the drop still reads on
+     the frostier, lighter glass. */
+  background: radial-gradient(circle at 38% 36%, #fff7ea, #ffa45c 40%, #e2480b);
+  box-shadow: 0 0 12px var(--lw-drop-glow);
 }
+/* Round 16: in the row now (it was centred absolutely across the 1080px bar). */
 .lw-nav-links {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
   display: flex;
   align-items: center;
   gap: 4px;
-  transform: translateX(-50%);
+  margin: 0 30px 0 40px;
 }
 .lw-nav-link {
   padding: 8px 14px;
@@ -220,17 +259,20 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: var(--lw-ink-soft);
+  color: var(--lw-nav-text);
   transition:
     color 160ms ease,
     background-color 160ms ease;
 }
-.lw-nav-link:hover,
 .lw-nav-link[data-active="1"] {
   color: var(--lw-ink);
 }
-.lw-nav-link:hover {
-  background-color: rgb(255 255 255 / 0.16);
+/* Round 16: hover only where there is a real pointer (a tap must not leave it lit). */
+@media (hover: hover) and (pointer: fine) {
+  .lw-nav-link:hover {
+    color: var(--lw-ink);
+    background-color: var(--lw-nav-hover);
+  }
 }
 .lw-nav-drop {
   position: absolute;
@@ -239,12 +281,18 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   width: 20px;
   height: 4px;
   border-radius: 999px;
-  background: var(--lw-light);
+  background: var(--lw-drop);
   box-shadow:
-    0 0 10px var(--lw-light-glow),
-    0 0 2px var(--lw-light-glow);
+    0 0 10px var(--lw-drop-glow),
+    0 0 2px var(--lw-drop-glow);
   opacity: 0;
   pointer-events: none;
+}
+/* Round 16: the actions: "Let's talk" (Log in joins it, on its left, next round). */
+.lw-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .lw-cta {
   position: relative;
@@ -262,10 +310,16 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   letter-spacing: -0.01em;
   transition:
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 220ms ease;
+    color 220ms ease,
+    background-color 200ms ease;
 }
 .lw-cta:active {
   transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lw-cta:hover {
+    background-color: var(--lw-cta-hover);
+  }
 }
 .lw-cta[data-full="1"] {
   color: #1c0a03;
@@ -333,7 +387,7 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.14);
+  background: var(--lw-nav-track);
   pointer-events: none;
 }
 .lw-nav-progress-fill {
@@ -342,8 +396,8 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   border-radius: inherit;
   transform-origin: 0 50%;
   transform: scaleX(var(--progress, 0));
-  background: var(--lw-light);
-  box-shadow: 0 0 8px var(--lw-light-glow);
+  background: var(--lw-drop);
+  box-shadow: 0 0 8px var(--lw-drop-glow);
 }
 .lw-nav-progress-head {
   position: absolute;
@@ -359,8 +413,8 @@ html[data-liquid-workshop][data-lw-ink="light"] {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--lw-light);
-  box-shadow: 0 0 10px 2px var(--lw-light-glow);
+  background: var(--lw-drop);
+  box-shadow: 0 0 10px 2px var(--lw-drop-glow);
 }
 
 /* Phones: brand + Menu. Round 13 ("background drop elements are a bit too much, a simple
@@ -605,6 +659,7 @@ html[data-lw-menu] .lw-copy {
   .lw-nav {
     top: 12px;
     width: calc(100vw - 24px);
+    max-width: none;
   }
   .lw-nav-pill {
     height: 52px;
@@ -651,6 +706,11 @@ html[data-lw-menu] .lw-copy {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Round 16: the nav fades in on load instead of settling in. */
+  .lw-nav-pill {
+    animation-name: lw-fade-in;
+    animation-duration: 300ms;
+  }
   .lw-menu li,
   .lw-menu[data-open="1"] li {
     transform: none;
