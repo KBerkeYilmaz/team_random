@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "../../globals.css";
 
 import DashboardSidebar from "@/components/DashboardSidebar";
+import { EdgeStoreProvider } from "@/lib/edgestore";
 import { requireAdminPage } from "@/lib/requireAdminPage";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -34,9 +35,22 @@ export default async function DashboardLayout({
   // session role must be "admin", else a locale-aware redirect to "/"
   // (next-intl 4's `redirect({ href, locale })`, which throws NEXT_REDIRECT).
   await requireAdminPage();
+  // AUDIT #165: <EdgeStoreProvider> moved here from app/[locale]/layout.tsx. It
+  // starts EdgeStore's client init (POST /api/edgestore/init) as soon as it
+  // mounts, and at the [locale] level that meant every page of the public site
+  // ran it, which answered 500 for anonymous visitors (issue #165). Every
+  // useEdgeStore() consumer (the New/Edit Member, Work and User forms in
+  // components/forms/) renders under this layout, so this is the narrowest
+  // place that still covers them all. It sits AFTER requireAdminPage() on
+  // purpose: the admin gate stays the first thing this layout does, and the
+  // provider (and with it the init request) only renders for a caller who
+  // passed the gate. The upload/delete authorization itself still lives in the
+  // route's beforeUpload/beforeDelete hooks (issue #125), not here.
   return (
-    <DashboardSidebar>
-      <main>{children}</main>
-    </DashboardSidebar>
+    <EdgeStoreProvider>
+      <DashboardSidebar>
+        <main>{children}</main>
+      </DashboardSidebar>
+    </EdgeStoreProvider>
   );
 }

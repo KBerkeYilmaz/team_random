@@ -5,7 +5,6 @@ import { NextIntlClientProvider, useMessages } from "next-intl";
 import Footer from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Toaster } from "@/components/ui/toaster";
-import { EdgeStoreProvider } from "@/lib/edgestore";
 import { ThemeProvider } from "@/providers/theme-provider";
 
 import { inter } from "../fonts";
@@ -33,22 +32,30 @@ export default function LocaleLayout(props: {
       <body>
         {/* AUDIT #87 (Phase 1): the next-auth <SessionProvider> wrapper was removed —
             Better Auth's useSession reads from its own store and needs no provider. */}
-        <EdgeStoreProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <NextIntlClientProvider messages={messages}>
-              <div className="grid h-screen">
-                <Navbar />
-                <div className="flex h-full w-full">{children}</div>
-                <Footer />
-              </div>
-            </NextIntlClientProvider>
-          </ThemeProvider>
-        </EdgeStoreProvider>
+        {/* AUDIT #165: <EdgeStoreProvider> used to wrap everything here, i.e. every
+            page of the PUBLIC site. The provider runs EdgeStore's client init
+            (POST /api/edgestore/init) as soon as it mounts, so every visitor's
+            browser hit our EdgeStore handler on every page load, even though no
+            public page uploads anything. For anonymous visitors that request
+            answered 500 (issue #165) and filled the logs. The only useEdgeStore()
+            consumers are the dashboard forms in components/forms/, so the provider
+            now lives in app/[locale]/(dashboard)/layout.tsx, after the admin gate.
+            Public pages make no /api/edgestore/* request at all. Do not move it
+            back here; mount it next to any new upload UI instead. */}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <NextIntlClientProvider messages={messages}>
+            <div className="grid h-screen">
+              <Navbar />
+              <div className="flex h-full w-full">{children}</div>
+              <Footer />
+            </div>
+          </NextIntlClientProvider>
+        </ThemeProvider>
         <Toaster />
         <Analytics />
       </body>
