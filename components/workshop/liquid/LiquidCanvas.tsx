@@ -26,7 +26,12 @@ export default function LiquidCanvas({
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const variantRef = useRef(variant);
-  const [fallback, setFallback] = useState(forceFallback);
+  // Which engine attempt fell back to CSS, keyed by its settings. A new attempt (another
+  // tier or HUD setting) starts clean, and the URL flag shows the fallback outright, all
+  // without a setState in the effect body (react-hooks/set-state-in-effect, React 19).
+  const attempt = `${tier ?? "auto"}|${hud ? 1 : 0}`;
+  const [failedAttempt, setFailedAttempt] = useState<string | null>(null);
+  const fallback = forceFallback || failedAttempt === attempt;
 
   useEffect(() => {
     variantRef.current = variant;
@@ -34,11 +39,7 @@ export default function LiquidCanvas({
   }, [variant]);
 
   useEffect(() => {
-    if (forceFallback) {
-      setFallback(true);
-      return;
-    }
-    setFallback(false);
+    if (forceFallback) return;
     // `dead` guards the async import: under dev Strict Mode this effect mounts, unmounts
     // and mounts again, and a slow import must not create an engine after unmount.
     let dead = false;
@@ -59,28 +60,31 @@ export default function LiquidCanvas({
               sans: inter.style.fontFamily,
             },
             onFallback: () => {
-              if (!dead) setFallback(true);
+              if (!dead) setFailedAttempt(attempt);
             },
           });
           engineRef.current = engine;
+          // This attempt runs, so a fallback left from an earlier one with the same
+          // settings (before ?lwfallback=1 was switched off) goes away.
+          setFailedAttempt(null);
         } catch (err) {
           console.warn(
             "[liquid workshop] WebGL2 unavailable, showing the CSS fallback.",
             err,
           );
-          setFallback(true);
+          setFailedAttempt(attempt);
         }
       })
       .catch((err: unknown) => {
         console.warn("[liquid workshop] engine failed to load.", err);
-        if (!dead) setFallback(true);
+        if (!dead) setFailedAttempt(attempt);
       });
     return () => {
       dead = true;
       engine?.dispose();
       engineRef.current = null;
     };
-  }, [forceFallback, tier, hud]);
+  }, [forceFallback, tier, hud, attempt]);
 
   return (
     <div

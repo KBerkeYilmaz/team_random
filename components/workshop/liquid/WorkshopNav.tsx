@@ -39,12 +39,15 @@
 import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { clamp, damp, springConstants } from "./engine/scroll";
 import type { LenisGlobal } from "./engine/smooth";
 
 type StoryGlobal = LenisGlobal & { __lwBeats?: Record<string, number> };
+
+// Nothing to subscribe to: "mounted" only changes once, at hydration.
+const noopSubscribe = () => () => {};
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -170,8 +173,13 @@ export default function WorkshopNav() {
   const { resolvedTheme, setTheme } = useTheme();
   // The theme is only known on the client: until hydration the button claims no state (the
   // icon itself is picked by CSS from html.dark, so it is right from the first paint).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // React 19 lint (react-hooks/set-state-in-effect) bars the old setState-in-an-effect
+  // flag; useSyncExternalStore gives the same false-then-true without the extra render.
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   // The latest switch's transition, and the theme it is heading to. While a view transition
   // runs, the browser swallows mouse clicks (its overlay covers the page for those 420ms),
   // but key presses still reach the focused button. So a quick second Enter starts a new
