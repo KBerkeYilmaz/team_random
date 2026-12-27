@@ -7,12 +7,19 @@
 // session cookie is present, not that it is valid or that the user is an admin.
 // Real admin enforcement stays in the dashboard layout (auth.api.getSession).
 // The next-intl composition is unchanged from the previous middleware.js.
-import createIntlMiddleware from "next-intl/middleware";
+//
+// AUDIT #179: the About, Works and Login pages were removed from the live site
+// for now, so "/" is the only public page left. Everything else that matches
+// the matcher (today: /dashboard/**, plus any URL for a removed page such as
+// /about, /works or /login) needs a session cookie, and the no-cookie bounce
+// now goes to "/" — there is no /login page to send anyone to. With no login
+// page, nobody can sign in until a new one ships (accepted by the owner).
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
+import createIntlMiddleware from "next-intl/middleware";
 
 const locales = ["en", "tr"];
-const publicPages = ["/", "/login", "/works", "/about"];
+const publicPages = ["/"];
 
 const intlMiddleware = createIntlMiddleware({
   locales,
@@ -33,11 +40,17 @@ export default function middleware(req: NextRequest) {
     return intlMiddleware(req);
   }
 
-  // Optimistic gate: no session cookie → bounce to login. Not a trust boundary.
+  // Optimistic gate: no session cookie → bounce to the home page. Not a trust
+  // boundary — it only checks that a cookie is PRESENT; the dashboard layout's
+  // auth.api.getSession() + role check is the real admin gate.
+  // AUDIT #179: this used to redirect to "/login"; that page is gone, so it now
+  // redirects to "/" (the one remaining public page) instead of to a 404. Note
+  // the whole pathname is replaced, so a locale prefix (e.g. /tr/about) is not
+  // carried over — the visitor lands on "/" and next-intl picks the locale.
   const sessionCookie = getSessionCookie(req);
   if (!sessionCookie) {
     const url = req.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/";
     return NextResponse.redirect(url);
   }
 
