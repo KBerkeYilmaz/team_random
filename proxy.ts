@@ -1,5 +1,10 @@
-// middleware.ts
+// proxy.ts
 // Locale routing (next-intl) + an optimistic auth gate (Better Auth).
+//
+// Phase 5 (#194): Next 16 renamed the `middleware` file convention to `proxy`
+// (it now runs on the Node.js runtime). This file was `middleware.ts` until the
+// `@next/codemod` rename; only the file name and the exported function name
+// changed — the logic below is the same.
 //
 // AUDIT #87 (Phase 1): the next-auth `withAuth` wrapper is replaced by an
 // OPTIMISTIC Better Auth session-cookie check. Per Better Auth's docs a
@@ -18,16 +23,17 @@ import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 
-const locales = ["en", "tr"];
+import { routing } from "./config";
+
+const { locales } = routing;
 const publicPages = ["/"];
 
-const intlMiddleware = createIntlMiddleware({
-  locales,
-  localePrefix: "as-needed",
-  defaultLocale: "en",
-});
+// Phase 5 (#194): the shared routing config from config.ts (also used by
+// navigation.ts) instead of an inline copy, so links and the proxy agree on
+// `localePrefix: "as-needed"`.
+const intlMiddleware = createIntlMiddleware(routing);
 
-export default function middleware(req: NextRequest) {
+export default function proxy(req: NextRequest) {
   const publicPathnameRegex = RegExp(
     `^(/(${locales.join("|")}))?(${publicPages
       .flatMap((p) => (p === "/" ? ["", "/"] : p))

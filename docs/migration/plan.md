@@ -34,7 +34,7 @@ Plus: DB connection isn't pooled (`lib/database.js` does `mongoose.connect()` pe
 
 - **Security hotfix ships first, in plain JS, still on next-auth v4** (Phase 0). The vulns are exploitable today; the Better Auth swap is large and risky. Decouple them — a small surgical fix ships security in hours and is independently revertible.
 - **Better Auth before the full TS migration** (Phase 1 before Phase 3). Better Auth is TS-first; write *only the new auth surface* in TS as a beachhead (`allowJs` already lets `.ts` and `.jsx` coexist). Migrating everything to TS first would type the *old* next-auth session shape, then throw it away. Auth files get written in TS exactly once.
-- **Tooling, tests & CI before the framework bump** (Phase 4 before Phase 5). The Vitest/Playwright suite + CI is the *regression net*; landing it first means the Next 16 / React 19 codemod — and every phase after — runs against a green, CI-enforced baseline instead of a manual smoke test. (Reshaped 2026-07-09 to pull tests ahead of the Next 16 bump.)
+- **Tooling, tests & CI before the framework bump** (Phase 4 before Phase 5). The Vitest/Playwright suite + CI is the *regression net*; landing it first means the Next 16 / React 19 codemod — and every phase after — runs against a green, CI-enforced baseline instead of a manual smoke test. (Reshaped 2026-07-09 to pull tests ahead of the Next 16 bump.) **Partially reversed 2026-12-27:** the owner pulled Phase 5 ahead of 4c (e2e) / 4d (CI) because Next 14.2.35, the last 14.x release, no longer gets fixes; 4a (lint/hooks) + 4b (Vitest) + the `typecheck-and-build` gate + a manual production smoke test were the regression net for it.
 - **Next 16 / React 19 after the TS sweep, via the official codemod** (Phase 5). Async `params`/`searchParams`/`headers()`/`cookies()` (introduced in Next 15, carried into 16) are pervasive across every page/layout and the Better Auth `getSession` calls; Next 16 additionally renames the middleware convention to **`proxy`** (`middleware.ts` → `proxy.ts`). Running `@next/codemod` on already-typed files lands both changes cleanly with compiler backup.
 - **Data layer (Prisma on Postgres + tRPC) un-deferred to Phase 6.** The 2026-07-09 reshape commits to moving *both* domain data and auth off Mongo onto Postgres, dropping Mongoose — sequenced after the typed/tested/upgraded shape lands (Phases 3–5) so the rework targets a stable, green baseline. Full rationale (incl. why it was previously deferred) lives in the Phase 6 section.
 - **i18n and frontend polish split** into Phase 7 (i18n) and Phase 8 (frontend polish) — two independent, separately-shippable concerns that used to be one phase.
@@ -106,7 +106,7 @@ Swap the auth engine to Better Auth over MongoDB, keep Mongoose for domain model
 
 ## Phase 4 — Tooling, tests, CI (P1/P2) · ~2–3 days
 
-**Status: 🚧 In progress** — ships as focused slices under umbrella [#144](https://github.com/KBerkeYilmaz/team_random/issues/144): **4a — tooling guardrails** (ESLint 9 flat config, Prettier, husky + lint-staged) shipped (PR #146), closes [#145](https://github.com/KBerkeYilmaz/team_random/issues/145); **4b — unit tests** (Vitest + RTL) shipped (PR #154), closes [#153](https://github.com/KBerkeYilmaz/team_random/issues/153); 4c (e2e) / 4d (CI + docs) to follow — full write-up [phase4/tooling-tests-ci.md](phase4/tooling-tests-ci.md). **4a deviation:** eslint-config-next is **15** (not the `next/typescript` listed below, which needs config-next 15+) so `next/core-web-vitals` can run under ESLint 9 on Next 14; Phase 5's Next 16 codemod realigns config-next to 16.
+**Status: 🚧 In progress** — ships as focused slices under umbrella [#144](https://github.com/KBerkeYilmaz/team_random/issues/144): **4a — tooling guardrails** (ESLint 9 flat config, Prettier, husky + lint-staged) shipped (PR #146), closes [#145](https://github.com/KBerkeYilmaz/team_random/issues/145); **4b — unit tests** (Vitest + RTL) shipped (PR #154), closes [#153](https://github.com/KBerkeYilmaz/team_random/issues/153); 4c (e2e) / 4d (CI + docs) to follow — full write-up [phase4/tooling-tests-ci.md](phase4/tooling-tests-ci.md). **4a deviation (closed by Phase 5):** eslint-config-next was **15** (not the `next/typescript` listed below, which needs config-next 15+) so `next/core-web-vitals` could run under ESLint 9 on Next 14; Phase 5 realigned config-next to **16** (native flat config, PR #195). Phase 5 shipped **before** 4c / 4d (reordered 2026-12-27).
 
 - **ESLint 9 flat config** `eslint.config.mjs`: `next/core-web-vitals` + `next/typescript` + `react-hooks` + `jsx-a11y` + `import` (order).
 - **Prettier** explicit `prettier.config.mjs` (wire the already-installed tailwind class-sort plugin).
@@ -121,6 +121,8 @@ Swap the auth engine to Better Auth over MongoDB, keep Mongoose for domain model
 ---
 
 ## Phase 5 — Next 14→16 / React 18→19 (P1) · ~2–3 days
+
+**Status: ✅ Shipped — PR [#195](https://github.com/KBerkeYilmaz/team_random/pull/195)**, closes [#194](https://github.com/KBerkeYilmaz/team_random/issues/194) + [#166](https://github.com/KBerkeYilmaz/team_random/issues/166). **Shipped ahead of Phase 4c / 4d** (owner decision, 2026-12-27). Next 16.5.3, React 19.3.1, next-intl 4.17, eslint-config-next 16; `middleware.ts` → `proxy.ts`. Also bumped lucide-react (0.397) and next-themes (0.4) because their React peers excluded 19. Folded in at the owner's request: a page-level dashboard gate (`lib/requireAdminPage.ts`, called by the layout and every dashboard page), one shared next-intl `defineRouting` config, the react-hooks 7 findings fixed in source (ESLint baseline 87 → 85), and Vitest excluding `.context/`. Full write-up, deviations and verification: [phase5/next-16-react-19.md](phase5/next-16-react-19.md).
 
 - Run **`npx @next/codemod@latest upgrade latest`** (targets **Next 16**) — bumps `next`/`react`/`react-dom`/`eslint-config-next` and applies the **async `params`/`searchParams`/`cookies()`/`headers()`** codemod across all pages/layouts and the Better Auth `getSession` calls (lands on Phase-3-typed signatures).
 - `@types/react`/`@types/react-dom` → 19.
@@ -211,7 +213,7 @@ Swap the package manager from npm to **pnpm** once the dependency tree has fully
 - `actions/{userActions,memberAction,workAction}.js` — the P0 role-parameter fix (all three)
 - `app/api/user/route.js`, `app/api/email/route.js`, `app/api/email/count/route.js` — API auth guards
 - `app/[locale]/(dashboard)/layout.jsx` — the single server-side admin enforcement chokepoint
-- `middleware.js` → `middleware.ts` — next-auth+next-intl → Better Auth (optimistic) + next-intl
+- `middleware.js` → `middleware.ts` → `proxy.ts` (Phase 5) — next-auth+next-intl → Better Auth (optimistic) + next-intl
 - `lib/database.js` — cached connection + source of the native `Db` for Better Auth
 - `lib/env.ts`, `lib/authGuard.js`→`.ts`, `scripts/migrations/migrate-to-better-auth.ts` — new
 - `prisma/schema.prisma` + tRPC routers (new), `lib/auth.ts` (`mongodbAdapter` → Prisma adapter), `lib/database.ts` + `models/*.ts` (removed with Mongoose), `lib/env.ts` (`MONGO_URI` → Postgres URL) — Phase 6 data layer

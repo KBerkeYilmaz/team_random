@@ -67,11 +67,6 @@
       "count": 1
     }
   },
-  "components/CounterNumber.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/DashboardSidebar.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
@@ -164,11 +159,6 @@
   },
   "components/forms/EditUserForm.tsx": {
     "no-empty": {
-      "count": 1
-    }
-  },
-  "components/forms/EditWorkForm.tsx": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

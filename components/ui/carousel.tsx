@@ -1,12 +1,12 @@
 "use client";
-import * as React from "react";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import * as React from "react";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
@@ -64,17 +64,36 @@ const Carousel = React.forwardRef<
       },
       plugins,
     );
-    const [canScrollPrev, setCanScrollPrev] = React.useState(false);
-    const [canScrollNext, setCanScrollNext] = React.useState(false);
-
-    const onSelect = React.useCallback((api: CarouselApi) => {
-      if (!api) {
-        return;
-      }
-
-      setCanScrollPrev(api.canScrollPrev());
-      setCanScrollNext(api.canScrollNext());
-    }, []);
+    // Local change (Phase 5, #194): canScrollPrev / canScrollNext are read from
+    // the Embla API with useSyncExternalStore, subscribed to its "select" and
+    // "reInit" events, instead of being copied into state by a setState inside
+    // an effect (flagged by react-hooks 7's set-state-in-effect rule). Same
+    // values; `false` until the API exists, as before. This also unsubscribes
+    // "reInit", which the generated version never removed.
+    const subscribe = React.useCallback(
+      (onChange: () => void) => {
+        if (!api) {
+          return () => {};
+        }
+        api.on("select", onChange);
+        api.on("reInit", onChange);
+        return () => {
+          api.off("select", onChange);
+          api.off("reInit", onChange);
+        };
+      },
+      [api],
+    );
+    const canScrollPrev = React.useSyncExternalStore(
+      subscribe,
+      () => api?.canScrollPrev() ?? false,
+      () => false,
+    );
+    const canScrollNext = React.useSyncExternalStore(
+      subscribe,
+      () => api?.canScrollNext() ?? false,
+      () => false,
+    );
 
     const scrollPrev = React.useCallback(() => {
       api?.scrollPrev();
@@ -104,20 +123,6 @@ const Carousel = React.forwardRef<
 
       setApi(api);
     }, [api, setApi]);
-
-    React.useEffect(() => {
-      if (!api) {
-        return;
-      }
-
-      onSelect(api);
-      api.on("reInit", onSelect);
-      api.on("select", onSelect);
-
-      return () => {
-        api?.off("select", onSelect);
-      };
-    }, [api, onSelect]);
 
     return (
       <CarouselContext.Provider

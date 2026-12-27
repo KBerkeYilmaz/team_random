@@ -9,6 +9,7 @@
 // requests and dev hot-reloads reuse one connection, and it THROWS on failure
 // (resetting the cache so the next call retries) rather than killing the process.
 import mongoose from "mongoose";
+
 import { env } from "@/lib/env";
 
 // The cache lives on the global object so it survives module re-evaluation across
@@ -17,7 +18,6 @@ import { env } from "@/lib/env";
 // means parallel callers that arrive during the initial connect all await the
 // same in-flight attempt instead of opening competing connections.
 declare global {
-  // eslint-disable-next-line no-var
   var _mongooseCache:
     | { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null }
     | undefined;

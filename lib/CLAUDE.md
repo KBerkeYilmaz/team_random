@@ -49,6 +49,10 @@ that it is a preview build. Everything the app configures still goes through `li
   not from `next-auth`.
 - `authGuard.ts` — **`requireAdmin()`**, the server-side authz boundary for actions
   (`getSession` + `role === "admin"` or throw).
+- `requireAdminPage.ts` — **`requireAdminPage()`**, the same rule for dashboard **pages and the
+  dashboard layout**. It redirects (next-intl's locale-aware `redirect({ href: "/", locale })`)
+  instead of throwing, is wrapped in React `cache()` (one session lookup per request), and must
+  be the first call in every dashboard page (see `app/CLAUDE.md`).
 - `database.ts` — **`connectDB()`**, the global-cached Mongoose connection *promise*
   (serverless-safe; it replaced the old per-call `mongoose.connect()` + `process.exit`).
 - `edgestore.ts` — `"use client"` EdgeStore provider/hook (`EdgeStoreProvider`,

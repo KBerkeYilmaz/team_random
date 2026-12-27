@@ -10,6 +10,10 @@ Per-phase documentation for the **team-random** modernization to 2026 best pract
 > tests/CI pulled ahead of the Next 16 bump, a Prisma-on-Postgres + tRPC data layer
 > un-deferred, and the old "i18n + frontend polish" phase split in two. `plan.md`'s
 > detailed per-phase sections are numbered to match this table.
+>
+> **Reordered 2026-12-27:** Phase 5 (Next 16 / React 19) was pulled ahead of Phase 4's remaining
+> slices (4c e2e, 4d CI) because Next 14.2.35 no longer gets fixes. Order is now
+> 4a → 4b → **5** → 4c → 4d → 6 …; numbering is unchanged.
 
 | Phase | Doc | Status |
 |---|---|---|
@@ -18,7 +22,7 @@ Per-phase documentation for the **team-random** modernization to 2026 best pract
 | 2 — Database & env hardening | [phase2/db-env-hardening.md](phase2/db-env-hardening.md) | ✅ Shipped — PR #97 |
 | 3 — Full TypeScript migration | [phase3/typescript-migration.md](phase3/typescript-migration.md) | ✅ Shipped — PR #103 |
 | 4 — Tooling, tests, CI | [phase4/tooling-tests-ci.md](phase4/tooling-tests-ci.md) | 🚧 In progress — **4a** shipped (PR [#146](https://github.com/KBerkeYilmaz/team_random/pull/146)); **4b** (unit tests) shipped (PR [#154](https://github.com/KBerkeYilmaz/team_random/pull/154)); 4c (e2e) / 4d (CI) to follow; umbrella [#144](https://github.com/KBerkeYilmaz/team_random/issues/144) |
-| 5 — Next 16 / React 19 | _tbd_ | Not started |
+| 5 — Next 16 / React 19 | [phase5/next-16-react-19.md](phase5/next-16-react-19.md) | ✅ Shipped — PR [#195](https://github.com/KBerkeYilmaz/team_random/pull/195) (closes [#194](https://github.com/KBerkeYilmaz/team_random/issues/194) + [#166](https://github.com/KBerkeYilmaz/team_random/issues/166)). **Shipped out of order — ahead of Phase 4's 4c / 4d** (owner decision, 2026-12-27) |
 | 6 — Data layer: Prisma on Postgres + tRPC | _tbd_ | Not started |
 | 7 — i18n completion | _tbd_ | Not started |
 | 8 — Frontend polish | _tbd_ | Not started |

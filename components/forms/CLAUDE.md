@@ -15,6 +15,9 @@ and a `Loader2` spinner while submitting.
   `LoginForm` (→ `signIn.email`, Better Auth) was **deleted in #179** along with the
   `/login` page; its `loginSchema` is kept in `actions/schemas.ts` for the next login page.
 - Image uploads go through `useEdgeStore()` **before** the action is called.
+- The edit forms' image dropzone width comes from `components/forms/useDropzoneWidth.ts` (a
+  `useSyncExternalStore` hook on window `resize`). Don't reintroduce a `useState` + `useEffect`
+  copy: react-hooks 7's `set-state-in-effect` rule fails lint on it (Phase 5).
 
 ## Gotchas
 - **Schema source is unified (as of Phase 4b / #153):** every form's Zod schema lives in

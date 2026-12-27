@@ -1,11 +1,17 @@
-import NewWorkForm from "@/components/forms/NewWorkForm";
-import { columns } from "./columns";
-import DataTable from "@/components/ui/data-table";
-import { Separator } from "@/components/ui/separator";
-import { getWorks } from "@/actions/workAction";
 import { Loader2 } from "lucide-react";
 
+import { getWorks } from "@/actions/workAction";
+import NewWorkForm from "@/components/forms/NewWorkForm";
+import DataTable from "@/components/ui/data-table";
+import { Separator } from "@/components/ui/separator";
+import { requireAdminPage } from "@/lib/requireAdminPage";
+
+import { columns } from "./columns";
+
 const Works = async () => {
+  // Phase 5 (#194): authorize in the page itself, before any data read; the
+  // layout renders in parallel, so its check can't be relied on here.
+  await requireAdminPage();
   const res = await getWorks();
 
   // Getter union guard (Phase 3): render the existing loader fallback if getWorks
