@@ -56,7 +56,9 @@ that it is a preview build. Everything the app configures still goes through `li
 - `database.ts` — **`connectDB()`**, the global-cached Mongoose connection *promise*
   (serverless-safe; it replaced the old per-call `mongoose.connect()` + `process.exit`).
 - `edgestore.ts` — `"use client"` EdgeStore provider/hook (`EdgeStoreProvider`,
-  `useEdgeStore`).
+  `useEdgeStore`). EdgeStore is admin-only (#165, see `app/api/CLAUDE.md`). The provider is
+  mounted **only** in the `(dashboard)` layout, so a `useEdgeStore()` consumer must render
+  under it (see `app/CLAUDE.md`).
 - `sendMail.ts` — `sendEmail()`, a plain `fetch` wrapper POSTing to the contact API.
   **Not** a server action. It **honours `response.ok`** (issue #127): a failed send returns
   `{ error, message }` (a 503 → an `"email-not-configured"` hint; other non-ok responses /
