@@ -13,7 +13,9 @@ user: a phase this large ships as focused PRs under an umbrella issue rather tha
 | 4d | CI + docs — wire lint/vitest/playwright into CI; real README; generated `.env.example` | _tbd_ | Not started |
 
 Phase 4 was pulled **ahead of the Next 16 bump** (Phase 5) by the 2026-07-09 reshape so the tests
-exist as a regression net for that upgrade. This doc is extended in 4b–4d.
+exist as a regression net for that upgrade. **On 2026-12-27 the owner pulled Phase 5 ahead of 4c / 4d**
+(Next 14 no longer gets fixes), so 4c / 4d now land on Next 16 — see
+[../phase5/next-16-react-19.md](../phase5/next-16-react-19.md). This doc is extended in 4b–4d.
 
 ---
 
@@ -50,7 +52,8 @@ Composed with `typescript-eslint`'s `config()` helper:
 2. `js.configs.recommended` (core JS).
 3. `typescript-eslint` recommended (TS correctness).
 4. `next/core-web-vitals` **via `FlatCompat`** (eslint-config-next has no native flat build; this
-   one entry registers the `@next/next` + `react` + `react-hooks` + `jsx-a11y` + `import` plugins
+   — *since Phase 5, `eslint-config-next/core-web-vitals` imported natively; config-next 16 is
+   flat-native* — one entry registers the `@next/next` + `react` + `react-hooks` + `jsx-a11y` + `import` plugins
    with Next's curated rules).
 5. Full `jsx-a11y` recommended + `import/order` (warning) **layered onto** the plugins registered
    in (4) — flat config forbids re-declaring a plugin name.
@@ -75,7 +78,9 @@ Composed with `typescript-eslint`'s `config()` helper:
    eslint-9-compatible plugins (react 7.37, jsx-a11y 6.10, import 2.32), **installs with no
    peer-dep override**, and its `@next/next` rules are Next-version-agnostic best practices that lint
    a Next 14 app fine. **Phase 5's Next 16 codemod realigns config-next to 16** (matching `next`
-   again), at which point this is a non-issue.
+   again), at which point this is a non-issue. **Closed by Phase 5 (PR #195):** config-next is
+   16.5.3, consumed as native flat config (`eslint-config-next/core-web-vitals`; FlatCompat and
+   the `@eslint/eslintrc` devDep are gone).
 
 2. **`typescript-eslint` recommended stands in for `next/typescript`.** The plan listed
    `next/typescript`, which only ships in eslint-config-next 15+. We deliberately do **not** extend
