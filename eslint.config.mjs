@@ -47,14 +47,13 @@
 // the frontend-polish phase); regenerate with `npm run lint -- --suppress-all` (or
 // `--prune-suppressions`) after a batch.
 //
-// PHASE 5 BASELINE GROWTH (87 → 93, #194): eslint-config-next 16 bundles
+// PHASE 5 (#194), react-hooks 7: eslint-config-next 16 bundles
 // eslint-plugin-react-hooks 7, whose recommended set adds the React-Compiler-era
-// `react-hooks/set-state-in-effect` rule (an ERROR). It flags 6 PRE-EXISTING
-// effects that call setState synchronously (CounterNumber, the three Edit*Form
-// prefills, shadcn's carousel, wavy-background). Rewriting those components is a
-// behaviour change outside a framework bump, so exactly those 6 findings were
-// baselined with `eslint . --suppress-rule react-hooks/set-state-in-effect` —
-// any NEW occurrence still fails lint. Burn them down in the frontend-polish phase.
+// `react-hooks/set-state-in-effect` rule (an ERROR). It flagged 6 pre-existing
+// effects (CounterNumber, the Edit*Form dropzone widths, shadcn's carousel,
+// wavy-background). All 6 were FIXED in source (useSyncExternalStore for the
+// window / user-agent / Embla state, and dead state removed), not baselined.
+// The baseline went DOWN, 87 → 85, because two dead `no-unused-vars` went too.
 
 import js from "@eslint/js";
 import nextVitals from "eslint-config-next/core-web-vitals";

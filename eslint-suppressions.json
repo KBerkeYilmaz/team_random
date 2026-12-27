@@ -67,14 +67,6 @@
       "count": 1
     }
   },
-  "components/CounterNumber.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "components/DashboardSidebar.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
@@ -163,24 +155,10 @@
   "components/forms/EditMemberForm.tsx": {
     "no-empty": {
       "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
     }
   },
   "components/forms/EditUserForm.tsx": {
     "no-empty": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "components/forms/EditWorkForm.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
@@ -196,11 +174,6 @@
   },
   "components/ui/card.tsx": {
     "jsx-a11y/heading-has-content": {
-      "count": 1
-    }
-  },
-  "components/ui/carousel.tsx": {
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
@@ -231,9 +204,6 @@
   },
   "components/ui/wavy-background.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
