@@ -1,8 +1,10 @@
 import { Inter } from "next/font/google";
+
 import "../../globals.css";
+import { headers } from "next/headers";
+
 import DashboardSidebar from "@/components/DashboardSidebar";
 import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { redirect } from "@/navigation";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -21,9 +23,14 @@ export default async function DashboardLayout({
   // on the (untrusted) client, so any authenticated user could reach the dashboard.
   // AUDIT #87 (Phase 1): session now from Better Auth (auth.api.getSession);
   // this remains the real admin-enforcement chokepoint (middleware is optimistic).
+  // AUDIT #179: a missing session or a non-admin role now redirects to "/"
+  // instead of "/login", because the login page was removed from the live site
+  // for now (there is nothing at /login to send them to). Only the redirect
+  // TARGET changed — the check itself is unchanged and still the real gate.
+  // `redirect` is next-intl's locale-aware one, so /tr/dashboard lands on /tr.
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session || session.user?.role !== "admin") {
-    redirect("/login");
+    redirect("/");
   }
   return (
     <DashboardSidebar>
