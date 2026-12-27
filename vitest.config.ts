@@ -1,6 +1,6 @@
 // vitest.config.ts
 // Test-runner configuration for the Vitest suite (first added in Phase 4b,
-// issue #153). Kept intentionally minimal: it wires up only what a Next 14 +
+// issue #153). Kept intentionally minimal: it wires up only what a Next.js +
 // TypeScript project needs before Vitest can run, and nothing else.
 //
 // Why each option is here (all load-bearing — do not drop one without
@@ -32,12 +32,12 @@
 //     comments are handled exactly as `tsc` reads them. See docs/migration/phase4.
 //
 //   esbuild: { jsx: "automatic" }
-//     REQUIRED. tsconfig sets `jsx: "preserve"` because Next's own SWC/Babel
-//     pipeline is what transforms JSX at build time. Vitest transpiles test
-//     files with esbuild, which would inherit `preserve` and emit raw,
-//     un-executable JSX (the RTL test would throw at import). Forcing the
-//     automatic React runtime makes esbuild do the JSX transform itself for the
-//     test run only — the production build output is untouched.
+//     Pins the automatic React runtime for the test transform. Added when
+//     tsconfig still had `jsx: "preserve"` (Next 14), which esbuild would have
+//     inherited and emitted raw, un-executable JSX. Since Phase 5 (#194) Next 16
+//     rewrites tsconfig to `jsx: "react-jsx"`, so esbuild would infer the same
+//     runtime anyway; the explicit setting is kept so the test transform never
+//     depends on what `next build` writes into tsconfig.
 //
 //   test.environment: "node"
 //     The default, stated for clarity. Most targets (the Zod schemas,
@@ -52,13 +52,20 @@
 //     so eslint.config.mjs needs no change) and the whole-project `tsc` happy
 //     with zero extra tsconfig `types` entry.
 //
+//   test.exclude: [...configDefaults.exclude, ".context/**"]
+//     Vitest's defaults plus Conductor's gitignored `.context/` scratch folder.
+//     Vitest doesn't read `.gitignore`, so a scratch git worktree under
+//     `.context/tmp/` (with its own copy of every *.test.ts) was collected and
+//     its tests failed against the wrong node_modules. Same fix #172 applied to
+//     ESLint (Phase 5, #194).
+//
 //   test.setupFiles: ["./vitest.setup.ts"]
 //     Registers the jest-dom matchers — see that file for why it lives at the
 //     repo root and is imported once globally.
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 // Absolute path to the repo root (trailing slash) — the base each alias target
 // resolves against.
@@ -94,6 +101,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: false,
+    exclude: [...configDefaults.exclude, ".context/**"],
     setupFiles: ["./vitest.setup.ts"],
   },
 });

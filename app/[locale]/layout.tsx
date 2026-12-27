@@ -1,11 +1,15 @@
+import { use } from "react";
 import "../globals.css";
 import { NextIntlClientProvider, useMessages } from "next-intl";
-import { ThemeProvider } from "@/providers/theme-provider";
+
+import Footer from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Toaster } from "@/components/ui/toaster";
 import { EdgeStoreProvider } from "@/lib/edgestore";
+import { ThemeProvider } from "@/providers/theme-provider";
+
 import { inter } from "../fonts";
-import Footer from "@/components/Footer";
+
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata = {
@@ -13,13 +17,16 @@ export const metadata = {
   description: "Coding your digital future",
 };
 
-export default function LocaleLayout({
-  children,
-  params: { locale },
-}: {
+export default function LocaleLayout(props: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const params = use(props.params);
+
+  const { locale } = params;
+
+  const { children } = props;
+
   const messages = useMessages();
   return (
     <html suppressHydrationWarning lang={locale} className={inter.className}>

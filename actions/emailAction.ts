@@ -1,8 +1,9 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { env } from "@/lib/env";
+
 import type { InboxEmail } from "@/actions/types";
+import { env } from "@/lib/env";
 
 export async function fetchInbox(): Promise<
   InboxEmail[] | { props: { emails: InboxEmail[] } }
@@ -13,7 +14,7 @@ export async function fetchInbox(): Promise<
   // admin's own inbox view would 401.
   const res = await fetch(`${baseUrl}/api/email`, {
     cache: "no-store",
-    headers: { Cookie: cookies().toString() },
+    headers: { Cookie: (await cookies()).toString() },
   }); // Use the full URL to fetch, forwarding the caller's session cookie
   const data = await res.json(); // Convert the response to JSON
   const emails: InboxEmail[] = data || []; // Ensure emails is always an array
@@ -32,7 +33,7 @@ export async function fetchUnseen(): Promise<number | null> {
   // AUDIT #83: forward the session cookie (see fetchInbox) — /api/email/count is admin-guarded.
   const res = await fetch(`${baseUrl}/api/email/count`, {
     cache: "no-store",
-    headers: { Cookie: cookies().toString() },
+    headers: { Cookie: (await cookies()).toString() },
   }); // Use the full URL to fetch, forwarding the caller's session cookie
 
   if (!res.ok) {

@@ -1,16 +1,18 @@
-import { cookies } from "next/headers";
 import { Loader2 } from "lucide-react";
-import { fetchInbox } from "@/actions/emailAction";
-import { Separator } from "@/components/ui/separator";
-import { Mail } from "@/components/ui/mail/mail";
+import { cookies } from "next/headers";
+
 import {
   accounts,
   mails,
 } from "@/app/[locale]/(dashboard)/dashboard/inbox/data";
+import { Mail } from "@/components/ui/mail/mail";
+import { Separator } from "@/components/ui/separator";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 
 async function page() {
-  const data = await fetchInbox();
-  console.log("here is data:", data);
+  // Phase 5 (#194): authorize in the page itself, before any data read; the
+  // layout renders in parallel, so its check can't be relied on here.
+  await requireAdminPage();
   if (!mails) {
     return (
       <div className="mt-10 flex w-full justify-center">
@@ -19,8 +21,10 @@ async function page() {
     );
   }
 
-  const layoutCookie = cookies().get("react-resizable-panels:layout");
-  const collapsedCookie = cookies().get("react-resizable-panels:collapsed");
+  const layoutCookie = (await cookies()).get("react-resizable-panels:layout");
+  const collapsedCookie = (await cookies()).get(
+    "react-resizable-panels:collapsed",
+  );
 
   const defaultLayout = layoutCookie
     ? JSON.parse(layoutCookie.value || "null")

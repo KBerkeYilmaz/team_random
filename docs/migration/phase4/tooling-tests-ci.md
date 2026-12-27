@@ -8,17 +8,14 @@ user: a phase this large ships as focused PRs under an umbrella issue rather tha
 | Slice | Concern | Issue | Status |
 |---|---|---|---|
 | **4a** | Tooling guardrails — ESLint 9 flat config, Prettier, husky + lint-staged | [#145](https://github.com/KBerkeYilmaz/team_random/issues/145) | ✅ Shipped — PR [#146](https://github.com/KBerkeYilmaz/team_random/pull/146) |
-| **4b** | Unit tests — Vitest + RTL (`requireAdmin` forged-role, Zod schemas, `ContactForm`) | [#153](https://github.com/KBerkeYilmaz/team_random/issues/153) | ✅ this PR |
+| **4b** | Unit tests — Vitest + RTL (`requireAdmin` forged-role, Zod schemas, `ContactForm`) | [#153](https://github.com/KBerkeYilmaz/team_random/issues/153) | ✅ Shipped — PR [#154](https://github.com/KBerkeYilmaz/team_random/pull/154) |
 | 4c | E2E — Playwright (login, role enforcement, CRUD, contact) + `mongodb-memory-server` | _tbd_ | Not started |
 | 4d | CI + docs — wire lint/vitest/playwright into CI; real README; generated `.env.example` | _tbd_ | Not started |
 
 Phase 4 was pulled **ahead of the Next 16 bump** (Phase 5) by the 2026-07-09 reshape so the tests
-exist as a regression net for that upgrade. This doc is extended in 4b–4d.
-
-> **Numbering note.** `plan.md`'s detailed section for this work is still titled **"Phase 5 —
-> Tooling, tests, CI"** (pre-reshape 0–7 numbering; renumber tracked in
-> [#142](https://github.com/KBerkeYilmaz/team_random/issues/142)). `README.md` (Phases 0–9) is
-> canonical; this is **reshaped Phase 4**.
+exist as a regression net for that upgrade. **On 2026-12-27 the owner pulled Phase 5 ahead of 4c / 4d**
+(Next 14 no longer gets fixes), so 4c / 4d now land on Next 16 — see
+[../phase5/next-16-react-19.md](../phase5/next-16-react-19.md). This doc is extended in 4b–4d.
 
 ---
 
@@ -50,12 +47,14 @@ The repo had **no regression net** at the tooling layer:
 
 Composed with `typescript-eslint`'s `config()` helper:
 
-1. `ignores` — `.next`, `node_modules`, `build`, `out`, `coverage`, `next-env.d.ts`.
+1. `ignores` — `.next`, `node_modules`, `build`, `out`, `coverage`, `next-env.d.ts`, and (added by
+   #172) Conductor's gitignored `.context/` scratch folder — flat config doesn't read `.gitignore`.
 2. `js.configs.recommended` (core JS).
 3. `typescript-eslint` recommended (TS correctness).
 4. `next/core-web-vitals` **via `FlatCompat`** (eslint-config-next has no native flat build; this
    one entry registers the `@next/next` + `react` + `react-hooks` + `jsx-a11y` + `import` plugins
-   with Next's curated rules).
+   with Next's curated rules). *Since Phase 5: config-next 16 is flat-native, so
+   `eslint-config-next/core-web-vitals` is imported directly and FlatCompat is gone.*
 5. Full `jsx-a11y` recommended + `import/order` (warning) **layered onto** the plugins registered
    in (4) — flat config forbids re-declaring a plugin name.
    - Plus a `**/*.jsx` registration with JSX parsing — the default flat set is js/cjs/mjs and
@@ -79,7 +78,9 @@ Composed with `typescript-eslint`'s `config()` helper:
    eslint-9-compatible plugins (react 7.37, jsx-a11y 6.10, import 2.32), **installs with no
    peer-dep override**, and its `@next/next` rules are Next-version-agnostic best practices that lint
    a Next 14 app fine. **Phase 5's Next 16 codemod realigns config-next to 16** (matching `next`
-   again), at which point this is a non-issue.
+   again), at which point this is a non-issue. **Closed by Phase 5 (PR #195):** config-next is
+   16.5.3, consumed as native flat config (`eslint-config-next/core-web-vitals`; FlatCompat and
+   the `@eslint/eslintrc` devDep are gone).
 
 2. **`typescript-eslint` recommended stands in for `next/typescript`.** The plan listed
    `next/typescript`, which only ships in eslint-config-next 15+. We deliberately do **not** extend
@@ -137,7 +138,8 @@ Composed with `typescript-eslint`'s `config()` helper:
   (should maybe be `^5.x`). `npm install` resolves it to a genuine published **6.0.3**, and
   `typecheck`/`build` are green — so **no separate issue is needed**; it stands.
 - **`.github/workflows/build-check.yml` comment updated.** Its comment claimed the ESLint config is
-  "known-broken (next/babel)" and would be fixed in "Phase 5". Lint is now fixed, so the comment was
+  "known-broken (next/babel)" and would be fixed in "Phase 5" (the pre-reshape number for this
+  tooling work — now Phase 4). Lint is now fixed, so the comment was
   factually wrong; it is corrected to point at flat config and note the **CI lint step lands in
   slice 4d** (workflow behaviour unchanged — 4a does not touch CI).
 - **CI stays lint-free until 4d.** `build-check.yml` still runs only `typecheck` + `next build`;

@@ -1,8 +1,11 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { createNoise3D } from "simplex-noise";
 
 import { cn } from "@/lib/utils";
+
+// The user agent never changes, so there is nothing to subscribe to.
+const noopSubscribe = () => () => {};
 
 export const WavyBackground = ({
   children,
@@ -109,15 +112,18 @@ export const WavyBackground = ({
     };
   }, [backgroundFill]);
 
-  const [isSafari, setIsSafari] = useState(false);
-  useEffect(() => {
-    // I'm sorry but i have got to support it on safari.
-    setIsSafari(
-      typeof window !== "undefined" &&
-        navigator.userAgent.includes("Safari") &&
-        !navigator.userAgent.includes("Chrome"),
-    );
-  }, []);
+  // I'm sorry but i have got to support it on safari.
+  // Phase 5 (#194): read via useSyncExternalStore instead of a setState in an
+  // effect (react-hooks/set-state-in-effect). The user agent never changes, so
+  // the subscription is a no-op; `false` on the server and during hydration,
+  // then the real value, exactly as the old effect did.
+  const isSafari = useSyncExternalStore(
+    noopSubscribe,
+    () =>
+      navigator.userAgent.includes("Safari") &&
+      !navigator.userAgent.includes("Chrome"),
+    () => false,
+  );
 
   return (
     <div

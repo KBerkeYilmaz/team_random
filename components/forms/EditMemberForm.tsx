@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { updateMember, updateMemberImage } from "@/actions/memberAction";
+import { updateMemberSchema } from "@/actions/schemas";
+import type { MemberRow } from "@/actions/types";
+import { useDropzoneWidth } from "@/components/forms/useDropzoneWidth";
+import { SingleImageDropzone } from "@/components/SingleImageDropzone";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -12,17 +22,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useEdgeStore } from "@/lib/edgestore";
-import { SingleImageDropzone } from "@/components/SingleImageDropzone";
 import { Separator } from "@/components/ui/separator";
-import { Loader2 } from "lucide-react";
+import { useEdgeStore } from "@/lib/edgestore";
+
 import { useToast } from "../ui/use-toast";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { updateMember, updateMemberImage } from "@/actions/memberAction";
-import { updateMemberSchema } from "@/actions/schemas";
-import type { MemberRow } from "@/actions/types";
 
 export const EditMemberForm = ({
   member,
@@ -32,7 +35,14 @@ export const EditMemberForm = ({
   user: { role?: string | null };
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [dropzoneWidth, setDropzoneWidth] = useState(400); // Default width
+  // Phase 5 (#194): window-derived width via useSyncExternalStore (was a
+  // setState-in-effect); 400 on the server / during hydration, as before.
+  const dropzoneWidth = useDropzoneWidth({
+    minWidth: 100,
+    maxWidth: 150,
+    ratio: 0.7,
+    serverWidth: 400,
+  });
   const [file, setFile] = useState<File>();
   const { edgestore } = useEdgeStore();
   const { toast } = useToast();
@@ -116,25 +126,6 @@ export const EditMemberForm = ({
     } else {
     }
   };
-
-  const updateDropzoneWidth = () => {
-    const viewportWidth = window.innerWidth;
-    const minWidth = 100;
-    const maxWidth = 150;
-
-    if (viewportWidth < 500) {
-      const responsiveWidth = Math.max(minWidth, viewportWidth * 0.7); // Calculate 80% of viewport width or minWidth
-      setDropzoneWidth(Math.min(responsiveWidth, maxWidth)); // Ensure width does not exceed maxWidth
-    } else {
-      setDropzoneWidth(maxWidth); // For larger screens, use maxWidth
-    }
-  };
-
-  useEffect(() => {
-    updateDropzoneWidth();
-    window.addEventListener("resize", updateDropzoneWidth);
-    return () => window.removeEventListener("resize", updateDropzoneWidth);
-  }, []);
 
   //   console.log(file);
   return (

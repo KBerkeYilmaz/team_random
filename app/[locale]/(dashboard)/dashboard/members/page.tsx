@@ -1,10 +1,15 @@
-import { Separator } from "@/components/ui/separator";
-import { getMembers } from "@/actions/memberAction";
 import { Loader2 } from "lucide-react";
+
+import { getMembers } from "@/actions/memberAction";
 import { columns } from "@/app/[locale]/(dashboard)/dashboard/members/columns";
 import DataTable from "@/components/ui/data-table";
+import { Separator } from "@/components/ui/separator";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 
 const Members = async () => {
+  // Phase 5 (#194): authorize in the page itself, before any data read; the
+  // layout renders in parallel, so its check can't be relied on here.
+  await requireAdminPage();
   const data = await getMembers();
 
   // Getter union guard (Phase 3): render the existing loader fallback if

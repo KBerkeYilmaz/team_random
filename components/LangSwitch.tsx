@@ -1,15 +1,16 @@
 "use client";
-import { useRouter, usePathname } from "@/navigation";
-import { locales } from "@/config";
+import { Globe } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState, useTransition, type MouseEvent } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useTranslations } from "next-intl";
-import { Globe } from "lucide-react";
+import { locales } from "@/config";
+import { useRouter, usePathname } from "@/navigation";
 
 function LangSwitch() {
   const [open, setOpen] = useState(false);
@@ -26,8 +27,9 @@ function LangSwitch() {
     // `value` attribute, so narrow to HTMLButtonElement to read it (runtime behavior unchanged).
     console.log((event.target as HTMLButtonElement).value);
     // `event.target.value` is a plain `string`, but since PR #129 switched
-    // @/navigation to createSharedPathnamesNavigation, router.replace()'s `locale`
-    // is typed as the `locales` union ("en" | "tr"). The <Button> `value`s below are
+    // @/navigation to createSharedPathnamesNavigation (createNavigation since
+    // next-intl 4, Phase 5), router.replace()'s `locale` is typed as the
+    // `locales` union ("en" | "tr"). The <Button> `value`s below are
     // only ever those exact locales, so narrow to that union to satisfy the typed
     // router — a type-only change, runtime behavior is unchanged. (Fixes #135, the
     // production build break the #129 navigation retype left behind.)
