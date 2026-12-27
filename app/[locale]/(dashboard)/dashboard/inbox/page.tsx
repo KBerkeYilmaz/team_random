@@ -1,12 +1,13 @@
-import { cookies } from "next/headers";
 import { Loader2 } from "lucide-react";
+import { cookies } from "next/headers";
+
 import { fetchInbox } from "@/actions/emailAction";
-import { Separator } from "@/components/ui/separator";
-import { Mail } from "@/components/ui/mail/mail";
 import {
   accounts,
   mails,
 } from "@/app/[locale]/(dashboard)/dashboard/inbox/data";
+import { Mail } from "@/components/ui/mail/mail";
+import { Separator } from "@/components/ui/separator";
 
 async function page() {
   const data = await fetchInbox();
@@ -19,8 +20,10 @@ async function page() {
     );
   }
 
-  const layoutCookie = cookies().get("react-resizable-panels:layout");
-  const collapsedCookie = cookies().get("react-resizable-panels:collapsed");
+  const layoutCookie = (await cookies()).get("react-resizable-panels:layout");
+  const collapsedCookie = (await cookies()).get(
+    "react-resizable-panels:collapsed",
+  );
 
   const defaultLayout = layoutCookie
     ? JSON.parse(layoutCookie.value || "null")

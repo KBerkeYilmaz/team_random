@@ -27,7 +27,7 @@ const intlMiddleware = createIntlMiddleware({
   defaultLocale: "en",
 });
 
-export default function middleware(req: NextRequest) {
+export default function proxy(req: NextRequest) {
   const publicPathnameRegex = RegExp(
     `^(/(${locales.join("|")}))?(${publicPages
       .flatMap((p) => (p === "/" ? ["", "/"] : p))
