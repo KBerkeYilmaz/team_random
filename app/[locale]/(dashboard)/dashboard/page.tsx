@@ -1,8 +1,6 @@
 import { getMemberCount } from "@/actions/memberAction";
 import { getWorkCount } from "@/actions/workAction";
-import { Separator } from "@/components/ui/separator";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import CounterNumber from "@/components/CounterNumber";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,13 +11,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import { Link } from "@/navigation";
-import CounterNumber from "@/components/CounterNumber";
 
 const Dashboard = async () => {
   // AUDIT #87 (Phase 1): session now from Better Auth (auth.api.getSession).
-  // The dashboard layout already enforces admin; this read is for the greeting.
-  const session = await auth.api.getSession({ headers: await headers() });
+  // Phase 5 (#194): read through requireAdminPage(), which authorizes this page
+  // itself before the count reads below (the layout renders in parallel, so its
+  // check can't be relied on here) and also returns the session for the greeting.
+  const session = await requireAdminPage();
   const memberCount = await getMemberCount();
   const workCount = await getWorkCount();
 

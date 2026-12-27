@@ -8,8 +8,12 @@ import {
 } from "@/app/[locale]/(dashboard)/dashboard/inbox/data";
 import { Mail } from "@/components/ui/mail/mail";
 import { Separator } from "@/components/ui/separator";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 
 async function page() {
+  // Phase 5 (#194): authorize in the page itself, before any data read; the
+  // layout renders in parallel, so its check can't be relied on here.
+  await requireAdminPage();
   const data = await fetchInbox();
   console.log("here is data:", data);
   if (!mails) {

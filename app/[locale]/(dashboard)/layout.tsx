@@ -1,12 +1,9 @@
 import { Inter } from "next/font/google";
 
 import "../../globals.css";
-import { headers } from "next/headers";
-import { getLocale } from "next-intl/server";
 
 import DashboardSidebar from "@/components/DashboardSidebar";
-import { auth } from "@/lib/auth";
-import { redirect } from "@/navigation";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 
 const inter = Inter({ subsets: ["latin"] });
 export const metadata = {
@@ -30,13 +27,13 @@ export default async function DashboardLayout({
   // for now (there is nothing at /login to send them to). Only the redirect
   // TARGET changed — the check itself is unchanged and still the real gate.
   // `redirect` is next-intl's locale-aware one, so /tr/dashboard lands on /tr.
-  // Phase 5 (#194): next-intl 4's redirect needs the locale passed explicitly
-  // ({ href, locale }); it still throws NEXT_REDIRECT, so nothing below runs
-  // for a missing session or a non-admin.
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session || session.user?.role !== "admin") {
-    redirect({ href: "/", locale: await getLocale() });
-  }
+  // Phase 5 (#194): the check now lives in requireAdminPage()
+  // (lib/requireAdminPage.ts), which every dashboard PAGE also calls before
+  // reading data, because a layout and its page render in parallel and a page
+  // must not depend on the layout's check. Same rule, one implementation:
+  // session role must be "admin", else a locale-aware redirect to "/"
+  // (next-intl 4's `redirect({ href, locale })`, which throws NEXT_REDIRECT).
+  await requireAdminPage();
   return (
     <DashboardSidebar>
       <main>{children}</main>
