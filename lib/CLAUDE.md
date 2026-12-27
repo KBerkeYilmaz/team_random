@@ -15,6 +15,9 @@ as `VERCEL_ENV` — may be read from `process.env` directly, in app code too. Th
 app configuration, and `lib/env.ts` is server-only and fail-fast: a client component
 can't import it, and a page shouldn't fail at boot on a blank app secret just to learn
 that it is a preview build. Everything the app configures still goes through `lib/env.ts`.
+Adding, removing or renaming a variable in `lib/env.ts` (or changing a default) means
+updating the committed `.env.example` in the same change: `lib/env.test.ts` compares the two
+and fails on any drift (Phase 4d, #201).
 
 ## What's here
 - `auth.ts` — Better Auth **server** instance: its own native `MongoClient` pool
