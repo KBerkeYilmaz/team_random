@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { cookies } from "next/headers";
 
-import { fetchInbox } from "@/actions/emailAction";
 import {
   accounts,
   mails,
@@ -14,8 +13,6 @@ async function page() {
   // Phase 5 (#194): authorize in the page itself, before any data read; the
   // layout renders in parallel, so its check can't be relied on here.
   await requireAdminPage();
-  const data = await fetchInbox();
-  console.log("here is data:", data);
   if (!mails) {
     return (
       <div className="mt-10 flex w-full justify-center">
