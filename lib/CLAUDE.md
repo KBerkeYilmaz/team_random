@@ -14,7 +14,30 @@ runtime.)
 - `auth.ts` — Better Auth **server** instance: its own native `MongoClient` pool
   (separate from Mongoose), `mongodbAdapter`, custom bcrypt hash/verify that preserves
   the legacy hashes, `admin()` plugin, `nextCookies()` **last**. Source of truth for the
-  `user`/`account` collections.
+  `user`/`account` collections. **Locked down while there's no login page (#180):** public
+  sign-up is closed (`disableSignUp: true`; admins still create accounts via the admin
+  plugin's `createUser`, used by `app/api/user/route.ts`), and `disabledPaths` answers 404
+  for both `/sign-up/email` and `/sign-in/email`, so email sign-in is switched off. Rate
+  limits (on in production only) stay on Better Auth's default **in-memory** store, with
+  a strict `/sign-in/email` rule (5 per 15 min) and `/get-session` exempt. The client IP
+  comes from Vercel's `x-vercel-forwarded-for` / `x-forwarded-for`. In-memory is per
+  serverless instance and resets on cold start, so the cross-instance limit is weaker.
+  That's accepted while sign-in is disabled. `storage: "database"` was rejected by the
+  #180 security review: anonymous requests to random `/api/auth/*` paths would add
+  unbounded rows to the production DB, and its pruning cut the 15-min window to about
+  1 min. See "WHY IN-MEMORY" in `auth.ts`.
+  **To re-enable sign-in** when a new login page ships:
+  1. First move rate limiting to a **shared, bounded** store. For example,
+     `secondaryStorage` on Redis/Upstash (TTLs bound the rows), or a `customStorage`
+     with a Date-typed TTL field and a unique index on `key`. Either way, limit **only
+     known auth paths**, so random paths can't create entries.
+  2. Verify it: 5 failed sign-ins give 429. Past 60 s, two requests to another auth path
+     about 11 s apart must not clear it, and sign-in must still answer 429 until 15 min
+     have passed. Requests to random `/api/auth/<x>` paths must not add store entries.
+  3. Then remove `"/sign-in/email"` from `disabledPaths`. Keep `"/sign-up/email"`
+     disabled.
+  `auth.test.ts` pins all of this through the real `auth.handler`, offline (`mongodb`
+  is mocked).
 - `auth-client.ts` — Better Auth **browser** client: `authClient`, `useSession`,
   `signIn`, `signOut` (with `adminClient()`). Client session consumers import from here,
   not from `next-auth`.
