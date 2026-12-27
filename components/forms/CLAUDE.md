@@ -11,15 +11,17 @@ and a `Loader2` spinner while submitting.
 - **Server-action forms** `await` the action in `onSubmit` and branch on `result.error` /
   `result.message`: `NewMemberForm`, `EditMemberForm`, `NewWorkForm`, `EditWorkForm`,
   `EditUserForm`, `EditUserPasswordForm`.
-- **Non-action forms:** `ContactForm` → `sendEmail` (a `fetch` wrapper, not an action);
-  `LoginForm` → `signIn.email` (Better Auth).
+- **Non-action form:** `ContactForm` → `sendEmail` (a `fetch` wrapper, not an action).
+  `LoginForm` (→ `signIn.email`, Better Auth) was **deleted in #179** along with the
+  `/login` page; its `loginSchema` is kept in `actions/schemas.ts` for the next login page.
 - Image uploads go through `useEdgeStore()` **before** the action is called.
 
 ## Gotchas
 - **Schema source is unified (as of Phase 4b / #153):** every form's Zod schema lives in
   `actions/schemas.ts` and is shared with its action/consumer via `z.infer` — member/work,
-  `updatePasswordSchema` (`EditUserPasswordForm`), and now contact/login/editUser
-  (`ContactForm`/`LoginForm`/`EditUserForm`). No form carries an inline `z.object` anymore: edit
+  `updatePasswordSchema` (`EditUserPasswordForm`), and now contact/editUser
+  (`ContactForm`/`EditUserForm`) — plus `loginSchema`, currently unused since `LoginForm` was
+  removed in #179 but kept for the next login page. No form carries an inline `z.object` anymore: edit
   the schema once and both the form (`zodResolver`) and the action (`safeParse`) follow.
   - `updatePasswordSchema` closed the old client `min(3)` vs server `min(8)` drift (#126) — all
     three password fields require `min(8)`. `editUserSchema` likewise single-sourced the
