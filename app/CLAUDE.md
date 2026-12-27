@@ -15,7 +15,8 @@ Dashboard authorization is enforced **server-side in the `(dashboard)` group's
 
 ```
 const session = await auth.api.getSession({ headers: await headers() });
-if (!session || session.user?.role !== "admin") redirect("/");
+if (!session || session.user?.role !== "admin")
+  redirect({ href: "/", locale: await getLocale() });
 ```
 
 (The target was `/login` until #179 removed the About, Works and Login pages; with no
