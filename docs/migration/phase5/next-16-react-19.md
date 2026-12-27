@@ -54,6 +54,7 @@ Framer Motion 11.18 (`^18 || ^19`), `@tanstack/react-table` 8.21 (`>=16.8`), rea
 | `refactor(forms)` / `refactor(counter)` / `refactor(wavy-background)` / `refactor(carousel)` | The 6 `react-hooks/set-state-in-effect` findings, fixed in source. |
 | `build(eslint): prune the baseline after fixing the react-hooks findings` | Baseline 93 → **85** (below main's 87). |
 | `fix(i18n): share one next-intl routing config between proxy and navigation` | One `defineRouting` (`localePrefix: "as-needed"`) in `config.ts`. |
+| `fix(inbox): stop logging the mailbox contents on every page load` | The inbox page called `fetchInbox()` only to `console.log` the result; `<Mail>` fetches its own data, so the call is dropped. |
 
 ### The codemod (`@next/codemod` 16.5.3)
 
