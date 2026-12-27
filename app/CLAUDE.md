@@ -9,26 +9,32 @@ Read before adding a route or layout. Route handlers have their own doc:
 - The **`(dashboard)` route group** is the admin area — `members/`, `works/`, `inbox/`,
   `account/`, most with an `[id]/` detail route, a `columns.tsx`, and a `loading.tsx`.
 
-## The admin gate — one chokepoint
-Dashboard authorization is enforced **server-side in the `(dashboard)` group's
-`layout.tsx`** and nowhere else for pages:
+## The admin gate — one helper, called by the layout AND every page
+Dashboard authorization is enforced **server-side by `requireAdminPage()`**
+(`lib/requireAdminPage.ts`). The `(dashboard)` group's `layout.tsx` calls it, and so does
+**every dashboard `page.tsx`, as its first statement, before any data read**:
 
 ```
-const session = await auth.api.getSession({ headers: await headers() });
-if (!session || session.user?.role !== "admin")
-  redirect({ href: "/", locale: await getLocale() });
+await requireAdminPage(); // or: const session = await requireAdminPage();
+// = getSession → if (!session || role !== "admin") redirect({ href: "/", locale })
 ```
+
+**Why every page and not only the layout:** the App Router renders a layout and its page
+in parallel, so a page can't rely on its layout's check having run before its own data
+reads (Phase 5, #194). A new dashboard page **must** call `requireAdminPage()` first. The
+helper is wrapped in React `cache()`, so the layout and page share one session lookup.
 
 (The target was `/login` until #179 removed the About, Works and Login pages; with no
 login page, the gate and `proxy.ts`'s no-cookie bounce both send visitors to `/`.)
 
 - `redirect` comes from `@/navigation` (locale-aware next-intl), **not** `next/navigation`. Since
-  next-intl 4 it takes `{ href, locale }` — the gate passes `locale: await getLocale()`.
+  next-intl 4 it takes `{ href, locale }` — the helper passes `locale: await getLocale()`.
 - `proxy.ts` (Next 16's rename of the old middleware file, Phase 5) is only an **optimistic** session-cookie presence check — explicitly
   *not* a trust boundary. Its `publicPages` is just `["/"]` (as of #179); every other
   matched path needs a session cookie or is bounced to `/`. Don't move real authorization into it.
-- This layout re-implements the check inline rather than calling `requireAdmin()`
-  (which is action-scoped). If you change the role model, update **both** places.
+- `requireAdminPage()` redirects; `requireAdmin()` (`lib/authGuard.ts`) throws, for server
+  actions. They are separate helpers with the same rule. If you change the role model, update
+  **both** (and the inline API-route guards, see `app/api/CLAUDE.md`).
 
 ## Conventions
 - Keep pages and layouts as **server** components; push `"use client"` down to leaves.

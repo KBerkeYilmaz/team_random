@@ -14,8 +14,8 @@ use the action-only `requireAdmin()`), so get them right.
 
 ## Conventions
 - Admin routes inline `auth.api.getSession({ headers })` + a role check → 401. Keep that
-  pattern in sync with the dashboard-layout gate and `lib/authGuard.ts` (three copies of
-  the same logic).
+  pattern in sync with the dashboard gate (`lib/requireAdminPage.ts`) and
+  `lib/authGuard.ts` (three copies of the same logic).
 - The contact-form `POST` on `email` is intentionally public — the only unauthenticated
   mutation. The IMAP inbox/count + SMTP send are currently **inert** (empty `APP_EMAIL` /
   `APP_PASSWORD`) and are slated to move to a persisted DB inbox.
