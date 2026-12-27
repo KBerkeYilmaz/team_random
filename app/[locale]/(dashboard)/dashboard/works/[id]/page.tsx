@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getWork } from "@/actions/workAction";
 import WorkDetails from "@/components/WorkDetails";
 
-// `params` is typed SYNC here — Phase 4's Next 16 codemod makes it async.
+// `params` is a Promise since Next 15 (sync access removed in 16); awaited
+// below — applied by the Phase 5 (#194) Next 16 codemod.
 const WorkPage = async (props: { params: Promise<{ id: string }> }) => {
   const params = await props.params;
   const work = await getWork(params.id);

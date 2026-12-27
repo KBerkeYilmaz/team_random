@@ -1,5 +1,10 @@
-// middleware.ts
+// proxy.ts
 // Locale routing (next-intl) + an optimistic auth gate (Better Auth).
+//
+// Phase 5 (#194): Next 16 renamed the `middleware` file convention to `proxy`
+// (it now runs on the Node.js runtime). This file was `middleware.ts` until the
+// `@next/codemod` rename; only the file name and the exported function name
+// changed — the logic below is the same.
 //
 // AUDIT #87 (Phase 1): the next-auth `withAuth` wrapper is replaced by an
 // OPTIMISTIC Better Auth session-cookie check. Per Better Auth's docs a

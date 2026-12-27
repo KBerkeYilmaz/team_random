@@ -23,7 +23,8 @@ export default async function DashboardLayout({
   // AUDIT #83 (issue #82): this layout was a passthrough — role was only checked
   // on the (untrusted) client, so any authenticated user could reach the dashboard.
   // AUDIT #87 (Phase 1): session now from Better Auth (auth.api.getSession);
-  // this remains the real admin-enforcement chokepoint (middleware is optimistic).
+  // this remains the real admin-enforcement chokepoint (proxy.ts — formerly
+  // middleware.ts — is only optimistic).
   // AUDIT #179: a missing session or a non-admin role now redirects to "/"
   // instead of "/login", because the login page was removed from the live site
   // for now (there is nothing at /login to send them to). Only the redirect
