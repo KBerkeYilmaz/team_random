@@ -23,14 +23,15 @@ import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 
-const locales = ["en", "tr"];
+import { routing } from "./config";
+
+const { locales } = routing;
 const publicPages = ["/"];
 
-const intlMiddleware = createIntlMiddleware({
-  locales,
-  localePrefix: "as-needed",
-  defaultLocale: "en",
-});
+// Phase 5 (#194): the shared routing config from config.ts (also used by
+// navigation.ts) instead of an inline copy, so links and the proxy agree on
+// `localePrefix: "as-needed"`.
+const intlMiddleware = createIntlMiddleware(routing);
 
 export default function proxy(req: NextRequest) {
   const publicPathnameRegex = RegExp(
