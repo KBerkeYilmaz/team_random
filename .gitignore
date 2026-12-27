@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# next.js agent docs: `next dev` (Next 16.5+) regenerates AGENTS.md on every
+# run (Next's agent rules + upgrade notes). Kept generated, not committed for now (#196).
+/AGENTS.md
