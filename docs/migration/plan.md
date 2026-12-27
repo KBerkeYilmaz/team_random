@@ -127,7 +127,7 @@ Swap the auth engine to Better Auth over MongoDB, keep Mongoose for domain model
 - **Prettier** explicit `prettier.config.mjs` (wire the already-installed tailwind class-sort plugin).
 - **Pre-commit**: `husky` + `lint-staged` → `eslint --fix` + `prettier` + `tsc --noEmit` on staged files.
 - **Tests**: **Vitest** + RTL (Zod schemas, `ActionResult` logic, `requireAdmin`, form validation — incl. a test proving the forged-role request is rejected) and **Playwright** e2e (login, role enforcement, CRUD, contact form).
-- **CI** `.github/workflows/ci.yml`: install → `tsc --noEmit` → lint → `vitest run` → `next build` → Playwright (test DB / `mongodb-memory-server`), Node 20.
+- **CI** `.github/workflows/ci.yml`: install → `tsc --noEmit` → lint → `vitest run` → `next build` → Playwright (test DB / `mongodb-memory-server`), Node 24.
 - **Docs**: real `README`; `.env.example` generated from `lib/env.ts` (single source of truth).
 - **Logging abstraction (candidate, deferred from Phase 2)**: Phase 2 deliberately kept a plain `console.error("<fn> failed:", …)` in catch blocks (YAGNI). If the server logs later need structure / levels / redaction, add a small `lib/logger.ts` here and route the action + route-handler catches through it.
 
