@@ -1,51 +1,110 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# team-random
 
-## Getting Started
+The portfolio and agency website of **team-random**. It has two parts:
 
-First, install the dependencies and node modules:
+- a **public portfolio site**: a landing page that presents the team and its services, with a
+  contact form, routed in English and Turkish; and
+- an **admin dashboard** where the team manages its works, its members and the messages sent
+  through the site's contact form. Only admin accounts can open it, and that is checked on the
+  server.
+
+Live at **<https://team-random.vercel.app>**.
+
+## Stack
+
+| Area | What it uses |
+|---|---|
+| Framework | [Next.js](https://nextjs.org/) 16 (App Router, Turbopack) and React 19, written in TypeScript |
+| Data | MongoDB through [Mongoose](https://mongoosejs.com/) |
+| Auth | [Better Auth](https://www.better-auth.com/): email and password, with `admin` / `user` roles |
+| Uploads | [EdgeStore](https://edgestore.dev/) |
+| Email | `nodemailer` (contact form) and `imapflow` (dashboard inbox) |
+| i18n | [next-intl](https://next-intl.dev/) 4 (`en`, `tr`) |
+| UI | Tailwind CSS, [shadcn/ui](https://ui.shadcn.com/) on Radix, Framer Motion |
+| Env validation | [Zod](https://zod.dev/), in `lib/env.ts` |
+| Tooling | ESLint 9 (flat config), Prettier, husky + lint-staged, Vitest + Testing Library |
+| Hosting | Vercel |
+
+## Getting started
+
+You need **Node 24** (the version `package.json` pins in `engines`) and npm. With
+[nvm](https://github.com/nvm-sh/nvm):
 
 ```bash
-npm install
-# or
-yarn install
-# or
-pnpm install
-# or
-bun install
+nvm install 24
+nvm use 24
 ```
-(!This project uses certain environmental variables, so consider replacing them with your own!)
 
-Then, run the development server:
+Install the exact dependency tree from the lockfile:
+
+```bash
+npm ci
+```
+
+Create your local env file from the committed template and fill in the blanks:
+
+```bash
+cp .env.example .env.local
+```
+
+`.env.example` lists every variable the app reads, with comments on each one. Five are required
+(`MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `EDGE_STORE_ACCESS_KEY`,
+`EDGE_STORE_SECRET_KEY`); the rest have defaults. `.env.local` is gitignored, so never commit
+real values. All variables are validated once at startup by `lib/env.ts`, and the app refuses to
+boot with a readable list of what is missing or malformed. A unit test (`lib/env.test.ts`) fails
+if `.env.example` and `lib/env.ts` drift apart.
+
+Then start the dev server and open <http://localhost:3000>:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-That's it! 
+`dev` and `build` need the required variables set, and the app needs a reachable MongoDB to
+show real data.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build (`next build`) |
+| `npm run start` | Serve the production build |
+| `npm run typecheck` | Type-check the whole project (`tsc --noEmit`) |
+| `npm run lint` | ESLint over the whole project. `npm run lint:fix` applies the automatic fixes |
+| `npm run format` | Format with Prettier. `npm run format:check` only checks |
+| `npm run test` | Run the Vitest unit tests once. `npm run test:watch` re-runs them on change |
+| `npm run check:docs` | Check that every file path named in a `CLAUDE.md` still exists |
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+ESLint's rules are strict, but the findings that predate the linter are recorded in
+`eslint-suppressions.json`, so `npm run lint` passes today and only new errors fail it.
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+**On every commit**, a husky pre-commit hook runs lint-staged (ESLint with `--fix`, then
+Prettier, on the staged files) and a whole-project `tsc --noEmit`. Don't skip it with
+`--no-verify`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**On every pull request and every push to `main`**, GitHub Actions runs two workflows:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+- `build-check.yml`, job `typecheck-and-build`: `npm ci`, then type-check, lint, unit tests and
+  the production build, in that order, on Node 24. It uses placeholder env values and no real
+  secrets. This job is the required status check: a PR can't merge until it passes.
+- `docs-check.yml`: `npm run check:docs`.
 
-## Deploy on Vercel
+## Documentation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **`CLAUDE.md`** at the root is the project guide: the architecture, the conventions and the
+  gotchas. Most source folders have their own `CLAUDE.md` (for example `lib/CLAUDE.md` and
+  `app/CLAUDE.md`) with the rules that apply in that folder. The root file links to all of them.
+  They are written for AI coding agents, and work just as well for people.
+- **`docs/migration/`** tracks the ongoing modernization of the codebase. Its
+  [`README.md`](docs/migration/README.md) is the phase index and status,
+  [`plan.md`](docs/migration/plan.md) is the full plan, and each `phaseN/` folder holds the
+  write-up for that phase.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+## Contributing
+
+Branch off the latest `main` as `<issue-number>-<short-slug>`, keep each pull request to one
+issue, and write small conventional commits (`feat(...)`, `fix(...)`, `docs(...)` and so on).
+The root `CLAUDE.md` has the full conventions.
