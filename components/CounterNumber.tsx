@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 
 export default function CounterNumber({ num }: { num: number }) {
   const [number, setNumber] = useState(0);
-  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    setChecked(true);
     const totalNumber = num;
     let counter = 0;
     const step = Math.ceil(totalNumber / 100);
