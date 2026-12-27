@@ -1,8 +1,9 @@
 import { createSharedPathnamesNavigation } from "next-intl/navigation";
+
 import { locales, localePrefix } from "./config";
 
 // The app does not use localized pathnames — every route is navigated to as a
-// plain string (/about, /login, /dashboard, /dashboard/works/[id], …). So we use
+// plain string (/, /dashboard, /dashboard/works/[id], …). So we use
 // createSharedPathnamesNavigation, whose Link `href`, usePathname() and
 // router.push()/replace() are typed as `string` and accept all real routes.
 //

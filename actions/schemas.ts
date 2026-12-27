@@ -86,9 +86,12 @@ export const contactSchema = z.object({
 });
 export type ContactInput = z.infer<typeof contactSchema>;
 
-// LoginForm → Better Auth signIn.email. The min(3) password rule is the form's
+// Login (Better Auth signIn.email). AUDIT #179: the /login page and its
+// LoginForm were removed from the live site for now, so nothing imports this
+// schema today. It is deliberately KEPT (with its tests in schemas.test.ts)
+// because the next login page will reuse it. The min(3) password rule is a
 // client-side check only (Better Auth enforces its own stored-password minimum
-// server-side). Verbatim from the form's former inline schema.
+// server-side). Verbatim from the old LoginForm's former inline schema.
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email."),
   password: z.string().min(3, "Password must be at least 3 characters."),

@@ -47,11 +47,6 @@
       "count": 1
     }
   },
-  "app/[locale]/about/page.tsx": {
-    "jsx-a11y/img-redundant-alt": {
-      "count": 2
-    }
-  },
   "app/[locale]/page.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
