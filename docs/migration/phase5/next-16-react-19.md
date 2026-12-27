@@ -39,7 +39,7 @@ Framer Motion 11.18 (`^18 || ^19`), `@tanstack/react-table` 8.21 (`>=16.8`), rea
 | Commit | What |
 |---|---|
 | `chore(deps): bump next 16, react 19 and eslint-config-next 16 via codemod` | Dependency half of `npx @next/codemod@latest upgrade latest --yes --skip-adoption`. |
-| `build(eslint): consume eslint-config-next 16 as native flat config` | config-next 16 is flat-native; FlatCompat crashes on it. +6 baselined findings (see deviations). |
+| `build(eslint): consume eslint-config-next 16 as native flat config` | config-next 16 is flat-native; FlatCompat crashes on it. Temporarily +6 baselined findings, fixed in source later in the PR (see below). |
 | `refactor: apply next 16 codemod source transforms` | Async `params` / `cookies()`; `middleware.ts` → `proxy.ts`. Mechanical. |
 | `build(deps): bump next-intl 4, lucide-react and next-themes for next 16` | The three packages whose peer ranges exclude Next 16 / React 19. |
 | `fix(i18n): migrate to the next-intl 4 request config and navigation APIs` | `requestLocale` + returned `locale` (#166), `createNavigation`, `redirect({ href, locale })`, explicit plugin path. |
@@ -47,7 +47,13 @@ Framer Motion 11.18 (`^18 || ^19`), `@tanstack/react-table` 8.21 (`>=16.8`), rea
 | `build(ts): accept next 16's tsconfig.json rewrite` | `jsx: react-jsx` + `.next/dev/types` include (Next writes these on every build). |
 | `build(deps): drop @eslint/eslintrc and restore the eslint ^9 range` | Unused devDep; undo the codemod's exact `eslint` pin. |
 | `docs(comments): update source comments for proxy.ts and async params` | Comments the rename/codemod left false. |
-| `docs(migration): …` | This doc + plan/README/CLAUDE.md reconciliation. |
+| `docs(migration): …` / `docs(claude): …` | This doc + plan/README/CLAUDE.md reconciliation. |
+| `fix(dashboard): authorize every dashboard page, not only the layout` | `lib/requireAdminPage.ts`, called by the layout and every dashboard page first (see "Dashboard gate"). |
+| `test(vitest): exclude .context/ and refresh the jsx config comment` | Vitest no longer collects tests from the gitignored `.context/` scratch folder. |
+| `chore(lint): drop the unused no-var disable in lib/database.ts` | A directive that suppressed nothing. |
+| `refactor(forms)` / `refactor(counter)` / `refactor(wavy-background)` / `refactor(carousel)` | The 6 `react-hooks/set-state-in-effect` findings, fixed in source. |
+| `build(eslint): prune the baseline after fixing the react-hooks findings` | Baseline 93 → **85** (below main's 87). |
+| `fix(i18n): share one next-intl routing config between proxy and navigation` | One `defineRouting` (`localePrefix: "as-needed"`) in `config.ts`. |
 
 ### The codemod (`@next/codemod` 16.5.3)
 
@@ -89,16 +95,32 @@ cookie check in `proxy.ts`, the real check per page/route). The real admin gate 
   request config stays at the root `i18n.ts`, and `next.config.mjs` passes it explicitly:
   `createNextIntlPlugin("./i18n.ts")` (smaller change than moving the file and every doc pointer).
 - **`navigation.ts`** — `createSharedPathnamesNavigation` was removed; `createNavigation` is its
-  documented replacement, fed the same `locales` / `localePrefix`. Rendered `<Link>` hrefs are
-  byte-identical to `main` (`/en` on `/`, `/tr` on `/tr`).
-- **`redirect`** now takes `{ href, locale }`. The `(dashboard)` layout gate passes
-  `locale: await getLocale()`. It still throws `NEXT_REDIRECT`, and the redirect target is identical
-  to `main` (`/en` / `/tr`).
+  documented replacement.
+- **One routing config (`config.ts`).** Before, `proxy.ts` had an inline config with
+  `localePrefix: "as-needed"` while navigation used next-intl's default `always`. Every English
+  `<Link>` / redirect pointed at `/en/…`, and the proxy redirected that to the unprefixed path: an
+  extra 307 per English navigation. `config.ts` now exports one
+  `defineRouting({ locales: ["en", "tr"], defaultLocale: "en", localePrefix: "as-needed" })`,
+  used by both `createMiddleware` (proxy) and `createNavigation`. English links now render as `/`,
+  Turkish as `/tr`.
+- **`redirect`** now takes `{ href, locale }`; the dashboard gate passes `locale: await getLocale()`.
+  It still throws `NEXT_REDIRECT`, and now targets `/` or `/tr` directly.
 - **Locale cookie (behaviour change, upstream default):** next-intl 4's `NEXT_LOCALE` cookie is a
   **session** cookie (observed: `NEXT_LOCALE=tr`, no expiry, after switching to TR) and is only set when the user switches to a locale that differs from their
   `accept-language`. We keep the default.
 - `NextIntlClientProvider` still receives `messages={useMessages()}` explicitly; v4 can inherit them,
   but passing them is still supported, so that line was left alone.
+
+### Dashboard gate — `lib/requireAdminPage.ts`
+
+The App Router renders a layout and its page **in parallel**, so a page can't rely on its layout's
+check having run before its own data reads. Next's guidance is to authorize close to the data.
+`requireAdminPage()` holds the same session-derived rule the layout used inline: role must be
+`"admin"`, otherwise next-intl's locale-aware redirect to `/`. It is wrapped in React `cache()`, so
+the layout and page share one session lookup per request. The `(dashboard)` layout and **every
+dashboard page** (home, members, members/[id], works, works/[id], inbox, account) call it first;
+the home page also takes its greeting session from it. `lib/requireAdminPage.test.ts` pins the
+three cases (no session, non-admin, admin). Convention recorded in `app/CLAUDE.md`.
 
 ### ESLint (`eslint.config.mjs`)
 
@@ -156,12 +178,22 @@ layout's direct `Inter()` call were not changed.
    Both bumps are minimal (lucide to the first React-19-compatible release).
 3. **The three peer bumps share one commit.** npm can't resolve the tree while any one old range is
    present, so a per-package install is impossible. The code adaptations are still separate commits.
-4. **ESLint baseline grew 87 → 93.** config-next 16 bundles `eslint-plugin-react-hooks` 7, whose
-   recommended set adds the React-Compiler-era `react-hooks/set-state-in-effect` **error**. It flags
-   6 pre-existing effects (`CounterNumber`, the three `Edit*Form` prefills, shadcn `carousel`,
-   `wavy-background`). Rewriting them changes behaviour and is outside a framework bump, so exactly
-   those 6 were baselined with `eslint . --suppress-rule react-hooks/set-state-in-effect`. Any new
-   occurrence still fails lint. Burn-down belongs to the frontend-polish phase (Phase 8).
+4. **The react-hooks 7 findings were fixed, not baselined; the baseline went 87 → 85.**
+   config-next 16 bundles `eslint-plugin-react-hooks` 7, whose recommended set adds the
+   React-Compiler-era `react-hooks/set-state-in-effect` **error**. It flagged 6 pre-existing
+   effects. They were first baselined (93) and then, at the owner's request, fixed in this PR. All
+   fixes are behaviour-preserving:
+   - `EditMemberForm` / `EditUserForm`: the dropzone width now comes from
+     `components/forms/useDropzoneWidth.ts`, a `useSyncExternalStore` hook on window `resize`, with
+     the same min/max/ratio and the old initial width as the server snapshot.
+   - `EditWorkForm`: the same state, which it never rendered, so it was removed.
+   - `CounterNumber`: an unread `checked` state, removed.
+   - `wavy-background`: the Safari check via `useSyncExternalStore`, with a `false` server snapshot.
+   - shadcn `carousel`: `canScrollPrev/Next` via `useSyncExternalStore` over Embla's
+     `select`/`reInit` events. That also removes a `reInit` listener the generated code leaked;
+     marked as a local change.
+
+   Removing the dead state cleared 2 baselined `no-unused-vars` as well.
 5. **`typescript-eslint` recommended kept instead of switching to `eslint-config-next/typescript`.**
    config-next 16's `typescript` entry is the same typescript-eslint recommended set; swapping would
    be churn with no rule change.
@@ -180,12 +212,13 @@ Builds and the server smoke test used the **placeholder env** from
 `.github/workflows/build-check.yml` (DB intentionally unreachable); no real secrets.
 
 - `npm run typecheck` — clean (exit 0).
-- `npm run lint` — `✖ 352 problems (0 errors, 352 warnings)`. 93 findings are baselined. The
+- `npm run lint` — `✖ 294 problems (0 errors, 294 warnings)`. 85 findings are baselined. The
   warnings are mostly the pre-existing `import/order` / `no-img-element` / `exhaustive-deps` set;
   react-hooks 7 adds one new warning, `react-hooks/incompatible-library`
   (`components/ui/data-table.tsx`, TanStack Table's `useReactTable`).
-- `npm run test` — `Test Files 4 passed (4)`, `Tests 30 passed (30)`, incl. the 7 `lib/auth.test.ts`
-  tests that pin the #180 lock-down (file unchanged).
+- `npm run test` — `Test Files 5 passed (5)`, `Tests 33 passed (33)`, incl. the 7 `lib/auth.test.ts`
+  tests that pin the #180 lock-down (file unchanged) and the 3 new `lib/requireAdminPage.test.ts`.
+  A deliberately failing probe test under `.context/tmp/` is not collected.
 - `npm run build` — `▲ Next.js 16.5.3 (Turbopack)`, `✓ Compiled successfully`, 14 routes +
   `ƒ Proxy (Middleware)`.
 - `npm run check:docs` — passes.
@@ -193,13 +226,14 @@ Builds and the server smoke test used the **placeholder env** from
   one is the pre-existing `@types/node@20.12.4` vs vite's `^20.19.0 || >=22.12.0` (Phase 4b note).
 
 **Production `next start` smoke** — run against this branch **and** an `origin/main` build side by
-side. Every row matched `main`:
+side. Every row matched `main` except the gate's redirect target, which is now `/` instead of `/en`
+(the shared routing config):
 
 | Request | Result |
 |---|---|
 | `GET /`, `GET /tr` | 200, `<html lang="en">` / `<html lang="tr">` |
 | `GET /dashboard`, `/tr/dashboard`, `/about` (no cookie) | 307 → `/` (proxy optimistic gate) |
-| `GET /dashboard`, `/tr/dashboard` (bogus session cookie) | layout gate: streamed `NEXT_REDIRECT` to `/en` / `/tr` (same as `main`) |
+| all 8 dashboard routes (bogus session cookie) | `requireAdminPage()`: the response carries only the redirect (`/` or `/tr`); no dashboard page content, and no dashboard data read runs |
 | `GET /api/auth/ok` · `GET /api/auth/get-session` | 200 `{"ok":true}` · 200 `null` |
 | `POST /api/auth/sign-up/email` · `POST /api/auth/sign-in/email` | **404** · **404** (#180 lock-down holds) |
 | `POST /api/email` (contact) | 503 `email-not-configured` (inert while `APP_EMAIL` is unset, #117) |
@@ -210,7 +244,9 @@ side. Every row matched `main`:
 
 **Browser pass** (headless Chromium against the same production build) checks client hydration
 under React 19. `/` and `/tr` render fully styled, with no hydration or React errors. The language
-switch goes EN → TR (`/tr`, `lang="tr"`) → EN (`/`), through `createNavigation`. The theme toggle
+switch goes EN → TR (`/tr`, `lang="tr"`) → EN (`/`), and the `NEXT_LOCALE` cookie follows
+(`tr` → `en`), with the shared `as-needed` routing config. A Safari user agent still gets
+wavy-background's CSS blur fallback, and Chromium doesn't. The theme toggle
 switches light ↔ dark under next-themes 0.4. Console noise is limited to `_vercel/insights/script.js`
 404 (that file only exists on Vercel) and the known anonymous EdgeStore init 500 (#165).
 
@@ -221,10 +257,9 @@ async `params`.
 ## Follow-ups
 
 - **Phase 4c / 4d** run next on the upgraded framework (Playwright e2e; wire lint + Vitest into CI).
-- **Burn down the 6 `react-hooks/set-state-in-effect` findings** (Phase 8 frontend polish).
-- **Unify the next-intl routing config.** `proxy.ts` uses `localePrefix: "as-needed"` while
-  `navigation.ts` / `config.ts` use the default (`always`). So `<Link>` renders `/en/…`, which the
-  proxy then redirects to the unprefixed path. That predates this phase, and the behaviour is
-  unchanged. A single `defineRouting` shared by both belongs in Phase 7 (i18n).
+- **Not verifiable at runtime here:** the signed-in dashboard (the Edit*Form dropzone widths, the
+  WorkDetails carousel, the `[id]` pages' awaited `params`, inbox cookies, uploads). Sign-in is
+  disabled (#180) and the smoke DB is unreachable, so typecheck, build, lint and unit tests cover
+  them. Phase 4c's Playwright suite should exercise them.
 - `NextIntlClientProvider` could drop the explicit `messages` prop (v4 inherits them). That's
   cosmetic and belongs to Phase 7.
