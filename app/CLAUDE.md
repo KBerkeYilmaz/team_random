@@ -5,9 +5,16 @@ Read before adding a route or layout. Route handlers have their own doc:
 
 ## Layout
 - Every page lives under `app/[locale]/` (locales `en` / `tr`). The `[locale]/layout.tsx`
-  wraps the public site: next-intl + theme + EdgeStore providers, Navbar/Footer/Toaster.
+  wraps the public site: next-intl + theme providers, Navbar/Footer/Toaster.
 - The **`(dashboard)` route group** is the admin area — `members/`, `works/`, `inbox/`,
   `account/`, most with an `[id]/` detail route, a `columns.tsx`, and a `loading.tsx`.
+- **`<EdgeStoreProvider>` lives in the `(dashboard)` layout, not the `[locale]` one (#165).**
+  It calls `POST /api/edgestore/init` on mount, and EdgeStore is admin-only (see
+  `app/api/CLAUDE.md`). It sits **after** `requireAdminPage()`, and every `useEdgeStore()`
+  consumer (the forms in `components/forms/`) renders under that layout. Public pages make
+  no `/api/edgestore/*` request. Don't move it back up. When it wrapped the public site,
+  every page load called `/init` and got a 500. New upload UI goes under the dashboard
+  layout.
 
 ## The admin gate — one helper, called by the layout AND every page
 Dashboard authorization is enforced **server-side by `requireAdminPage()`**

@@ -14,7 +14,13 @@ and a `Loader2` spinner while submitting.
 - **Non-action form:** `ContactForm` → `sendEmail` (a `fetch` wrapper, not an action).
   `LoginForm` (→ `signIn.email`, Better Auth) was **deleted in #179** along with the
   `/login` page; its `loginSchema` is kept in `actions/schemas.ts` for the next login page.
-- Image uploads go through `useEdgeStore()` **before** the action is called.
+- Image uploads go through `useEdgeStore()` **before** the action is called. EdgeStore is
+  admin-only (#165), and its `<EdgeStoreProvider>` is mounted only in the `(dashboard)`
+  layout. So these forms only work when rendered under the dashboard, which is true of
+  every one today. Rendering one on a public page would crash it, because there would be
+  no provider above it. In dev, `useEdgeStore()` throws "must be wrapped in a
+  <EdgeStoreProvider />". In production it returns `undefined`, so the forms'
+  `const { edgestore } = useEdgeStore()` throws a TypeError.
 - The edit forms' image dropzone width comes from `components/forms/useDropzoneWidth.ts` (a
   `useSyncExternalStore` hook on window `resize`). Don't reintroduce a `useState` + `useEffect`
   copy: react-hooks 7's `set-state-in-effect` rule fails lint on it (Phase 5).
