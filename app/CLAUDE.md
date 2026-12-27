@@ -15,12 +15,16 @@ Dashboard authorization is enforced **server-side in the `(dashboard)` group's
 
 ```
 const session = await auth.api.getSession({ headers: await headers() });
-if (!session || session.user?.role !== "admin") redirect("/login");
+if (!session || session.user?.role !== "admin") redirect("/");
 ```
+
+(The target was `/login` until #179 removed the About, Works and Login pages; with no
+login page, the gate and the middleware's no-cookie bounce both send visitors to `/`.)
 
 - `redirect` comes from `@/navigation` (locale-aware next-intl), **not** `next/navigation`.
 - `middleware.ts` is only an **optimistic** session-cookie presence check — explicitly
-  *not* a trust boundary. Don't move real authorization into it.
+  *not* a trust boundary. Its `publicPages` is just `["/"]` (as of #179); every other
+  matched path needs a session cookie or is bounced to `/`. Don't move real authorization into it.
 - This layout re-implements the check inline rather than calling `requireAdmin()`
   (which is action-scoped). If you change the role model, update **both** places.
 
