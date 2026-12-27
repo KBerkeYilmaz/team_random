@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { workSchema } from "@/actions/schemas";
+import type { WorkFormData } from "@/actions/types";
+import { updateWork } from "@/actions/workAction";
+import { type FileState } from "@/components/MultiImageDropzone";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -12,19 +21,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useEdgeStore } from "@/lib/edgestore";
 import { Separator } from "@/components/ui/separator";
-import { Loader2 } from "lucide-react";
-import { useToast } from "../ui/use-toast";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { useEdgeStore } from "@/lib/edgestore";
+
 import { MultiImageDropzone } from "../MultiImageDropzone";
-import { updateWork } from "@/actions/workAction";
 import { Textarea } from "../ui/textarea";
-import { workSchema } from "@/actions/schemas";
-import { type FileState } from "@/components/MultiImageDropzone";
-import type { WorkFormData } from "@/actions/types";
+import { useToast } from "../ui/use-toast";
 
 export const EditWorkForm = ({
   work,
@@ -34,7 +36,6 @@ export const EditWorkForm = ({
   user: { role?: string | null };
 }) => {
   const [pending, setPending] = useState(false);
-  const [dropzoneWidth, setDropzoneWidth] = useState(400); // Default width
   const [fileStates, setFileStates] = useState<FileState[]>([]);
   const { edgestore } = useEdgeStore();
   const { toast } = useToast();
@@ -101,25 +102,6 @@ export const EditWorkForm = ({
       setPending(false);
     }
   };
-
-  const updateDropzoneWidth = () => {
-    const viewportWidth = window.innerWidth;
-    const minWidth = 200;
-    const maxWidth = 400;
-
-    if (viewportWidth < 500) {
-      const responsiveWidth = Math.max(minWidth, viewportWidth * 0.8); // Calculate 80% of viewport width or minWidth
-      setDropzoneWidth(Math.min(responsiveWidth, maxWidth)); // Ensure width does not exceed maxWidth
-    } else {
-      setDropzoneWidth(maxWidth); // For larger screens, use maxWidth
-    }
-  };
-
-  useEffect(() => {
-    updateDropzoneWidth();
-    window.addEventListener("resize", updateDropzoneWidth);
-    return () => window.removeEventListener("resize", updateDropzoneWidth);
-  }, []);
 
   //   console.log(file);
   return (

@@ -1,11 +1,12 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { editUserSchema, type EditUserInput } from "@/actions/schemas";
 import { updateUser, updateUserImage } from "@/actions/userActions";
+import { useDropzoneWidth } from "@/components/forms/useDropzoneWidth";
 import { SingleImageDropzone } from "@/components/SingleImageDropzone";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +30,14 @@ export const EditUserForm = ({
   user: { id: string; name: string; email: string; role?: string | null };
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [dropzoneWidth, setDropzoneWidth] = useState(400); // Default width
+  // Phase 5 (#194): window-derived width via useSyncExternalStore (was a
+  // setState-in-effect); 400 on the server / during hydration, as before.
+  const dropzoneWidth = useDropzoneWidth({
+    minWidth: 200,
+    maxWidth: 400,
+    ratio: 0.7,
+    serverWidth: 400,
+  });
 
   const [file, setFile] = useState<File>();
   const { edgestore } = useEdgeStore();
@@ -42,25 +50,6 @@ export const EditUserForm = ({
       email: user.email,
     },
   });
-
-  const updateDropzoneWidth = () => {
-    const viewportWidth = window.innerWidth;
-    const minWidth = 200;
-    const maxWidth = 400;
-
-    if (viewportWidth < 500) {
-      const responsiveWidth = Math.max(minWidth, viewportWidth * 0.7); // Calculate 80% of viewport width or minWidth
-      setDropzoneWidth(Math.min(responsiveWidth, maxWidth)); // Ensure width does not exceed maxWidth
-    } else {
-      setDropzoneWidth(maxWidth); // For larger screens, use maxWidth
-    }
-  };
-
-  useEffect(() => {
-    updateDropzoneWidth();
-    window.addEventListener("resize", updateDropzoneWidth);
-    return () => window.removeEventListener("resize", updateDropzoneWidth);
-  }, []);
 
   const onSubmit = async (values: EditUserInput) => {
     // AUDIT #83: UX hint only, NOT the security boundary — real authorization is
