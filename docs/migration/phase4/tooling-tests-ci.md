@@ -52,9 +52,9 @@ Composed with `typescript-eslint`'s `config()` helper:
 2. `js.configs.recommended` (core JS).
 3. `typescript-eslint` recommended (TS correctness).
 4. `next/core-web-vitals` **via `FlatCompat`** (eslint-config-next has no native flat build; this
-   — *since Phase 5, `eslint-config-next/core-web-vitals` imported natively; config-next 16 is
-   flat-native* — one entry registers the `@next/next` + `react` + `react-hooks` + `jsx-a11y` + `import` plugins
-   with Next's curated rules).
+   one entry registers the `@next/next` + `react` + `react-hooks` + `jsx-a11y` + `import` plugins
+   with Next's curated rules). *Since Phase 5: config-next 16 is flat-native, so
+   `eslint-config-next/core-web-vitals` is imported directly and FlatCompat is gone.*
 5. Full `jsx-a11y` recommended + `import/order` (warning) **layered onto** the plugins registered
    in (4) — flat config forbids re-declaring a plugin name.
    - Plus a `**/*.jsx` registration with JSX parsing — the default flat set is js/cjs/mjs and

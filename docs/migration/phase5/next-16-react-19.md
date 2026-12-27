@@ -95,7 +95,7 @@ cookie check in `proxy.ts`, the real check per page/route). The real admin gate 
   `locale: await getLocale()`. It still throws `NEXT_REDIRECT`, and the redirect target is identical
   to `main` (`/en` / `/tr`).
 - **Locale cookie (behaviour change, upstream default):** next-intl 4's `NEXT_LOCALE` cookie is a
-  **session** cookie and is only set when the user switches to a locale that differs from their
+  **session** cookie (observed: `NEXT_LOCALE=tr`, no expiry, after switching to TR) and is only set when the user switches to a locale that differs from their
   `accept-language`. We keep the default.
 - `NextIntlClientProvider` still receives `messages={useMessages()}` explicitly; v4 can inherit them,
   but passing them is still supported, so that line was left alone.
@@ -180,8 +180,10 @@ Builds and the server smoke test used the **placeholder env** from
 `.github/workflows/build-check.yml` (DB intentionally unreachable); no real secrets.
 
 - `npm run typecheck` — clean (exit 0).
-- `npm run lint` — `0 errors` (warnings are the pre-existing `import/order` / `no-img-element` set;
-  93 baselined).
+- `npm run lint` — `✖ 352 problems (0 errors, 352 warnings)`. 93 findings are baselined. The
+  warnings are mostly the pre-existing `import/order` / `no-img-element` / `exhaustive-deps` set;
+  react-hooks 7 adds one new warning, `react-hooks/incompatible-library`
+  (`components/ui/data-table.tsx`, TanStack Table's `useReactTable`).
 - `npm run test` — `Test Files 4 passed (4)`, `Tests 30 passed (30)`, incl. the 7 `lib/auth.test.ts`
   tests that pin the #180 lock-down (file unchanged).
 - `npm run build` — `▲ Next.js 16.5.3 (Turbopack)`, `✓ Compiled successfully`, 14 routes +
@@ -205,6 +207,12 @@ side. Every row matched `main`:
 | `POST /api/user` (no session) | 400 (admin-only `createUser`) |
 | `POST /api/edgestore/init` (anon) · `GET /api/edgestore/health` | 500 (known, #165) · 200 |
 | `GET /fr.x` | 404 (invalid locale still `notFound()`s) |
+
+**Browser pass** (headless Chromium against the same production build) checks client hydration
+under React 19. `/` and `/tr` render fully styled, with no hydration or React errors. The language
+switch goes EN → TR (`/tr`, `lang="tr"`) → EN (`/`), through `createNavigation`. The theme toggle
+switches light ↔ dark under next-themes 0.4. Console noise is limited to `_vercel/insights/script.js`
+404 (that file only exists on Vercel) and the known anonymous EdgeStore init 500 (#165).
 
 The EdgeStore Next adapter routes on `req.nextUrl.pathname` and never reads route `params`, and
 Better Auth's `toNextJsHandler` reads only the request, so neither catch-all handler is affected by
