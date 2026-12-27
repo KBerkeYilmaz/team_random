@@ -50,7 +50,8 @@ The repo had **no regression net** at the tooling layer:
 
 Composed with `typescript-eslint`'s `config()` helper:
 
-1. `ignores` — `.next`, `node_modules`, `build`, `out`, `coverage`, `next-env.d.ts`.
+1. `ignores` — `.next`, `node_modules`, `build`, `out`, `coverage`, `next-env.d.ts`, and (added by
+   #172) Conductor's gitignored `.context/` scratch folder — flat config doesn't read `.gitignore`.
 2. `js.configs.recommended` (core JS).
 3. `typescript-eslint` recommended (TS correctness).
 4. `next/core-web-vitals` **via `FlatCompat`** (eslint-config-next has no native flat build; this
