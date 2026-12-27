@@ -19,7 +19,7 @@ You are a conventions reviewer for **team-random**. You verify that a change res
 
 Read the relevant `CLAUDE.md` first (`CLAUDE.md`, `lib/CLAUDE.md`, `actions/CLAUDE.md`, `messages/CLAUDE.md`, `models/CLAUDE.md`) — these are the source of truth:
 
-1. **Env access is centralized.** All env vars are validated once in `lib/env.ts` (Zod, fail-fast). Flag any `process.env.X` read outside `lib/env.ts` (app code); code should `import { env } from "lib/env"`. Note: `scripts/` is standalone tooling and exempt.
+1. **Env access is centralized.** All env vars are validated once in `lib/env.ts` (Zod, fail-fast). Flag any `process.env.X` read outside `lib/env.ts` (app code); code should `import { env } from "lib/env"`. **One narrow exception:** build and platform constants that Next.js and Vercel set — `NODE_ENV`, and Vercel's system environment variables such as `VERCEL_ENV` — may be read from `process.env` directly. They are not app configuration, so don't flag them. Everything the app configures still goes through `lib/env.ts`; the exception deliberately does not extend to `NEXT_PUBLIC_*` reads in client code, so keep flagging those. Note: `scripts/` is standalone tooling and exempt.
 2. **Authorization is server-derived, never client-supplied.** Flag a mutating server action or route that accepts a `role` / `isAdmin` / `userId` from the client to make a decision instead of calling `requireAdmin()` / reading the server session. (Overlaps security-reviewer; report it here as a convention break too.)
 3. **i18n keys move in lockstep.** A key added to `messages/en.json` must be added to `messages/tr.json` (and vice-versa). Flag keys present in one locale but missing in the other.
 4. **Mongoose registration-guard pattern.** Models in `models/` must guard re-registration (e.g. `mongoose.models.X || mongoose.model("X", schema)`) so Next.js hot-reload / repeated imports don't throw `OverwriteModelError`. Flag a new/edited model that registers unconditionally.
@@ -30,7 +30,7 @@ Read the relevant `CLAUDE.md` first (`CLAUDE.md`, `lib/CLAUDE.md`, `actions/CLAU
 
 1. Read the relevant `CLAUDE.md` files so you check against the *current* documented conventions.
 2. Scope to the change: `git diff origin/main...HEAD` plus `git diff` for uncommitted work; list touched files.
-3. Run targeted `Grep` sweeps for the mechanical rules: `process.env\.` outside `lib/env.ts`, mutating actions without `requireAdmin`, new `.js`/`.jsx` under app folders, and unconditional `mongoose.model(` calls.
+3. Run targeted `Grep` sweeps for the mechanical rules: `process.env\.` outside `lib/env.ts` (skip `NODE_ENV` and Vercel system-variable reads such as `VERCEL_ENV`; everything else, including `NEXT_PUBLIC_*` in client code, is still a finding), mutating actions without `requireAdmin`, new `.js`/`.jsx` under app folders, and unconditional `mongoose.model(` calls.
 4. For i18n, diff the key sets of `messages/en.json` and `messages/tr.json` for any key added to one but not the other.
 5. Confirm each finding against the actual documented rule before reporting; don't invent conventions the docs don't state.
 
