@@ -2,6 +2,7 @@ import { Inter } from "next/font/google";
 
 import "../../globals.css";
 import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 
 import DashboardSidebar from "@/components/DashboardSidebar";
 import { auth } from "@/lib/auth";
@@ -28,9 +29,12 @@ export default async function DashboardLayout({
   // for now (there is nothing at /login to send them to). Only the redirect
   // TARGET changed — the check itself is unchanged and still the real gate.
   // `redirect` is next-intl's locale-aware one, so /tr/dashboard lands on /tr.
+  // Phase 5 (#194): next-intl 4's redirect needs the locale passed explicitly
+  // ({ href, locale }); it still throws NEXT_REDIRECT, so nothing below runs
+  // for a missing session or a non-admin.
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session || session.user?.role !== "admin") {
-    redirect("/");
+    redirect({ href: "/", locale: await getLocale() });
   }
   return (
     <DashboardSidebar>
