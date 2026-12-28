@@ -1,20 +1,17 @@
 // e2e/public.spec.ts
 // Phase 4c (#200): the public pages and next-intl locale routing.
 //
-// CONTENT-AGNOSTIC on purpose: #199 is replacing the homepage in parallel, so
-// nothing here depends on the page's copy or layout. It asserts only what holds
-// on `main` today. #199 tightens these when it lands:
-//   - "exactly one <h1>": NOT asserted yet. Today's homepage renders two (the
-//     hero and the contact form's heading), so the check is "at least one".
-//   - "zero console errors": NOT asserted. Under `next start` (not on Vercel),
-//     Vercel Analytics' `/_vercel/insights/script.js` answers 404, and Chromium
-//     logs every failed resource as a console error.
-// Since #198 the public pages make no `/api/edgestore/*` request, so "no 5xx"
-// holds and is asserted strictly. (The insights 404 is a 4xx, so it does not
-// trip it.)
+// For `/` and `/tr` it asserts: HTTP 200, the right `<html lang>`, exactly one
+// `<h1>`, no uncaught page errors, no 5xx response, and no console error.
 //
-// Chromium's default `prefers-reduced-motion` is "no-preference", so the
-// reduced-motion crash tracked by #167 is not exercised here.
+// The ONE console error that is allowed: under `next start` (not on Vercel),
+// Vercel Analytics' script `/_vercel/insights/script.js` answers 404, and
+// Chromium logs every failed resource load as a console error. That entry is
+// filtered out by its exact URL path and nothing broader. Console warnings are
+// fine: the landing page `console.warn`s when it falls back from its WebGL
+// engine to the static layout (components/landing/LiquidCanvas.tsx).
+
+import type { ConsoleMessage } from "@playwright/test";
 
 import { expect, test } from "./support/fixtures";
 
@@ -23,28 +20,43 @@ const LOCALE_PAGES = [
   { path: "/tr", lang: "tr" },
 ] as const;
 
+/** The local-only Vercel Analytics 404 (see the header comment). */
+function isVercelInsights404(message: ConsoleMessage): boolean {
+  const { url } = message.location();
+  if (!url) return false;
+  return new URL(url).pathname === "/_vercel/insights/script.js";
+}
+
 for (const { path, lang } of LOCALE_PAGES) {
-  test(`${path} renders in "${lang}" with no page errors and no 5xx`, async ({
+  test(`${path} renders in "${lang}" with one <h1> and no errors`, async ({
     page,
   }) => {
     const pageErrors: string[] = [];
     const serverErrors: string[] = [];
+    const consoleErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("response", (response) => {
       if (response.status() >= 500) {
         serverErrors.push(`${response.status()} ${response.url()}`);
       }
     });
+    page.on("console", (message) => {
+      if (message.type() === "error" && !isVercelInsights404(message)) {
+        consoleErrors.push(`${message.text()} (${message.location().url})`);
+      }
+    });
 
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
-    expect(await page.locator("h1").count()).toBeGreaterThanOrEqual(1);
+    await expect(page.locator("h1")).toHaveCount(1);
 
-    // Let client-side requests (hydration, data fetches) finish before judging.
+    // Let client-side work (hydration, the engine's lazy import) finish before
+    // judging.
     await page.waitForLoadState("networkidle");
     expect(pageErrors, "uncaught page errors").toEqual([]);
     expect(serverErrors, "5xx responses").toEqual([]);
+    expect(consoleErrors, "console errors").toEqual([]);
   });
 }
 
