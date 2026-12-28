@@ -19,11 +19,11 @@
  * visible from the first paint (it is the page's largest text); it scrolls away with the
  * pool and fades out as the story reaches its first beat.
  *
- * The headline is a placeholder the owner will review on the preview; swapping it is a
- * one-line change here (page.tsx's metadata follows it).
+ * The headline is the owner's choice, picked on the #199 preview over two alternates.
+ * Changing it is still a one-line edit here (page.tsx's metadata follows it).
  */
 export const HERO = {
-  headline: "One small team for the whole life of your product.",
+  headline: "Nothing random about the software we ship.",
   /** One factual line naming what the team builds. */
   subline: "We design, build and run web, mobile and SaaS products.",
 } as const;
