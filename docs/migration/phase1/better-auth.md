@@ -46,7 +46,7 @@ The auth engine moves from **next-auth v4** (EOL; Credentials provider + JWT ses
 
 - **Added:** `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (read automatically by Better Auth).
 - **Retired:** `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
-- Formal Zod-validated env (`lib/env.ts`) + a generated `.env.example` land in Phase 2/5.
+- Formal Zod-validated env (`lib/env.ts`) + a generated `.env.example` land in Phase 2/5. *(`lib/env.ts` shipped in Phase 2. Phase 4d settled `.env.example` as a hand-written template kept in sync by a drift test, `lib/env.test.ts`, not a generator.)*
 
 ## Verification
 

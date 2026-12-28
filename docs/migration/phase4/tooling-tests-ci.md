@@ -10,7 +10,7 @@ user: a phase this large ships as focused PRs under an umbrella issue rather tha
 | **4a** | Tooling guardrails — ESLint 9 flat config, Prettier, husky + lint-staged | [#145](https://github.com/KBerkeYilmaz/team_random/issues/145) | ✅ Shipped — PR [#146](https://github.com/KBerkeYilmaz/team_random/pull/146) |
 | **4b** | Unit tests — Vitest + RTL (`requireAdmin` forged-role, Zod schemas, `ContactForm`) | [#153](https://github.com/KBerkeYilmaz/team_random/issues/153) | ✅ Shipped — PR [#154](https://github.com/KBerkeYilmaz/team_random/pull/154) |
 | 4c | E2E — Playwright (login, role enforcement, CRUD, contact) + `mongodb-memory-server` | _tbd_ | Not started |
-| 4d | CI + docs — wire lint/vitest/playwright into CI; real README; generated `.env.example` | _tbd_ | Not started |
+| **4d** | CI + docs — lint + Vitest in the required CI job; real README; `.env.example` drift test; logger deferred | [#201](https://github.com/KBerkeYilmaz/team_random/issues/201) | ✅ Shipped — PR [#202](https://github.com/KBerkeYilmaz/team_random/pull/202); see [Slice 4d](#slice-4d--ci--docs) |
 
 Phase 4 was pulled **ahead of the Next 16 bump** (Phase 5) by the 2026-07-09 reshape so the tests
 exist as a regression net for that upgrade. **On 2026-12-27 the owner pulled Phase 5 ahead of 4c / 4d**
@@ -271,9 +271,7 @@ it ships inside 4b (user-approved, not unrelated churn):
 - **4c (e2e):** Playwright with `mongodb-memory-server` + a seeded admin. Flows: login, dashboard
   redirect when logged-out/non-admin, member/work CRUD, contact form. EdgeStore + Gmail SMTP/IMAP
   stubbed (no creds in CI).
-- **4d (CI + docs):** add `lint` + `vitest run` + Playwright to CI by **extending
-  `build-check.yml`** (not renaming it); real root `README.md`; **generated** `.env.example` from
-  `lib/env.ts`; reconcile open PR #115; optional `lib/logger.ts` (deferred from Phase 2).
+- **4d (CI + docs):** shipped — see [Slice 4d](#slice-4d--ci--docs) below.
 
 ## Files touched (4a)
 
@@ -284,6 +282,79 @@ it ships inside 4b (user-approved, not unrelated churn):
 - Reformatted (mechanical): 97 source files via `prettier --write .`.
 - Docs reconciled: `docs/migration/{README.md, plan.md}`, `CLAUDE.md`,
   `.github/workflows/build-check.yml` (comment only).
+
+## Slice 4d — CI + docs
+
+Issue [#201](https://github.com/KBerkeYilmaz/team_random/issues/201), PR [#202](https://github.com/KBerkeYilmaz/team_random/pull/202).
+
+### Problem it addresses
+
+The required CI check (`typecheck-and-build` in `.github/workflows/build-check.yml`) ran only
+`tsc` and `next build`. `npm run lint` and the Vitest suite ran only when someone remembered (the
+pre-commit hook runs lint-staged + `tsc`, never the tests), so a PR that broke lint or a unit test
+could merge. The root `README.md` was still the create-next-app boilerplate, and the plan's
+"`.env.example` generated from `lib/env.ts`" and "optional `lib/logger.ts`" items were undecided.
+
+### What shipped (per commit)
+
+| Commit | Scope |
+|---|---|
+| `ci: run lint and unit tests in the typecheck-and-build job` | Two steps, `Lint (eslint .)` → `npm run lint` and `Unit tests (vitest run)` → `npm run test`, inserted **right after the type-check and before `next build`** so a failure fails fast. Job edited in place, name unchanged (it is the required status context). Header comment no longer says lint is not run. |
+| `docs(env): clarify the inbox note in .env.example` | The `APP_EMAIL` / `APP_PASSWORD` note said #116 brings "a Prisma-backed inbox", which read as if the app used Prisma today. Now: the database is MongoDB today; #116 lands with Phase 6 (Postgres via Prisma). |
+| `test(env): check that .env.example matches lib/env.ts` | `lib/env.test.ts` — the drift check (below). |
+| `docs(readme): replace the create-next-app boilerplate with a real README` | What the app is, stack, setup (Node 24 via nvm, `npm ci`, `.env.example` → `.env.local`), scripts, the pre-commit + CI checks, where the docs live. |
+| `docs: record Phase 4d …` | This section + root/`lib` `CLAUDE.md`, `plan.md`, `README.md` status. |
+
+### Key decisions
+
+1. **Lint + tests go into the existing job, not a new workflow or job.** The required
+   branch-protection context is the job name `typecheck-and-build`; a new job would not be required
+   until an admin added it, and renaming the job would break protection. Order inside the job:
+   `npm ci` → typecheck → **lint → unit tests** → build (→ e2e, appended at the end by 4c).
+2. **`npm run lint` gates on errors only.** Pre-existing errors stay baselined in
+   `eslint-suppressions.json` (85 entries at the time of 4d); a new error fails the step. Warnings
+   (mostly the auto-fixable `import/order`, ~290 today) never fail it — there is deliberately no
+   `--max-warnings`, matching the pre-commit hook.
+3. **`.env.example`: a drift test, not a generator.** A generator would have to push the
+   template's human parts (where each secret comes from, which non-secret values to pin, the
+   Required/Optional grouping) into the Zod schema, and would be one more script to forget. What
+   matters is that the two never drift, and a test enforced by the required CI job gives exactly
+   that. `lib/env.test.ts` parses the template by hand (no dotenv dependency) and, by importing
+   `lib/env.ts` fresh under stubbed env (`vi.stubEnv` + `vi.resetModules`, independent of the
+   shell or CI env), asserts: the variable names equal `lib/env.ts`'s keys; each **Required**
+   variable makes `lib/env.ts` throw when unset; each **Optional** variable's pinned value equals
+   its default; the `(N)` heading counts match. `lib/env.ts` itself is unchanged (its schema stays
+   unexported). The reconciliation found the template already matched `lib/env.ts` (5 required,
+   6 optional, same defaults); only the inbox wording changed.
+4. **Old PR #115 is superseded.** It added a hand-written `.env.example` listing `APP_EMAIL` /
+   `APP_PASSWORD` as required; main's template (added by #148) already covers it and those two are
+   optional since #117. Left open for the owner to close.
+5. **`lib/logger.ts`: deferred.** Server-side logging is ~20 one-line `console.error("<fn> failed:", e)`
+   calls in catch blocks, which Vercel already captures; nothing consumes structured logs, and
+   Phase 6 (Prisma + tRPC) rewrites those action and route-handler catch blocks anyway. Revisit
+   with Phase 6, or when a log consumer or redaction need appears.
+
+### Verification (empirical — CLAUDE.md)
+
+1. **Clean `npm ci` on Node 24** (npm 11): `npm run lint` exits 0 (0 errors; warnings only) and
+   `npm run test` passes before any 4d change.
+2. **The drift test bites.** Against a mutated template it fails: a wrong pinned default
+   (`SALT_ROUNDS=12`) → the default case fails; a removed variable (`IMAP_PORT`) → the name-set and
+   heading-count cases fail; a required variable moved under Optional (`MONGO_URI`) → the name-set
+   and default cases fail. Restored → 15/15 green.
+3. **CI catches failures** — see the PR: a temporary commit that drops one file's entry from
+   `eslint-suppressions.json` turns the `Lint` step red, and a temporary commit with a failing
+   assertion turns the `Unit tests` step red (the build step is skipped in both). Both commits were
+   removed from the branch before review.
+4. **Local gates** — `typecheck`, `lint`, `test`, `build` (CI placeholder env only) and
+   `check:docs` all green; the PR's `typecheck-and-build` run shows the two new steps.
+
+### Files touched (4d)
+
+- New: `lib/env.test.ts`.
+- Edited: `.github/workflows/build-check.yml` (2 steps + header comment), `.env.example`
+  (inbox wording + a pointer to the test), `README.md` (rewritten).
+- Docs reconciled: this doc, `docs/migration/{README.md, plan.md}`, `CLAUDE.md`, `lib/CLAUDE.md`.
 
 ## References
 
