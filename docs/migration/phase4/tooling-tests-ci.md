@@ -10,7 +10,7 @@ user: a phase this large ships as focused PRs under an umbrella issue rather tha
 | **4a** | Tooling guardrails — ESLint 9 flat config, Prettier, husky + lint-staged | [#145](https://github.com/KBerkeYilmaz/team_random/issues/145) | ✅ Shipped — PR [#146](https://github.com/KBerkeYilmaz/team_random/pull/146) |
 | **4b** | Unit tests — Vitest + RTL (`requireAdmin` forged-role, Zod schemas, `ContactForm`) | [#153](https://github.com/KBerkeYilmaz/team_random/issues/153) | ✅ Shipped — PR [#154](https://github.com/KBerkeYilmaz/team_random/pull/154) |
 | 4c | E2E — Playwright (login, role enforcement, CRUD, contact) + `mongodb-memory-server` | _tbd_ | Not started |
-| **4d** | CI + docs — lint + Vitest in the required CI job; real README; `.env.example` drift test; logger deferred | [#201](https://github.com/KBerkeYilmaz/team_random/issues/201) | ✅ Shipped — see [Slice 4d](#slice-4d--ci--docs) |
+| **4d** | CI + docs — lint + Vitest in the required CI job; real README; `.env.example` drift test; logger deferred | [#201](https://github.com/KBerkeYilmaz/team_random/issues/201) | ✅ Shipped — PR [#202](https://github.com/KBerkeYilmaz/team_random/pull/202); see [Slice 4d](#slice-4d--ci--docs) |
 
 Phase 4 was pulled **ahead of the Next 16 bump** (Phase 5) by the 2026-07-09 reshape so the tests
 exist as a regression net for that upgrade. **On 2026-12-27 the owner pulled Phase 5 ahead of 4c / 4d**
@@ -285,7 +285,7 @@ it ships inside 4b (user-approved, not unrelated churn):
 
 ## Slice 4d — CI + docs
 
-Issue [#201](https://github.com/KBerkeYilmaz/team_random/issues/201).
+Issue [#201](https://github.com/KBerkeYilmaz/team_random/issues/201), PR [#202](https://github.com/KBerkeYilmaz/team_random/pull/202).
 
 ### Problem it addresses
 
