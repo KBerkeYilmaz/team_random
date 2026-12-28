@@ -2,11 +2,11 @@
 
 The portfolio and agency website of **team-random**. It has two parts:
 
-- a **public portfolio site**: a landing page that presents the team and its services, with a
-  contact form, routed in English and Turkish; and
-- an **admin dashboard** where the team manages its works, its members and the messages sent
-  through the site's contact form. Only admin accounts can open it, and that is checked on the
-  server.
+- a **public portfolio site**: the homepage is a scroll-driven WebGL landing page
+  (`components/landing/`), routed in English and Turkish. Its "Let's talk" link opens an email to
+  the team (a `mailto:` link; there is no contact form); and
+- an **admin dashboard** where the team manages its works, its members and its contact inbox.
+  Only admin accounts can open it, and that is checked on the server.
 
 Live at **<https://team-random.vercel.app>**.
 
@@ -18,9 +18,9 @@ Live at **<https://team-random.vercel.app>**.
 | Data | MongoDB through [Mongoose](https://mongoosejs.com/) |
 | Auth | [Better Auth](https://www.better-auth.com/): email and password, with `admin` / `user` roles |
 | Uploads | [EdgeStore](https://edgestore.dev/) |
-| Email | `nodemailer` (contact form) and `imapflow` (dashboard inbox) |
+| Email | `nodemailer` (the contact API) and `imapflow` (the dashboard inbox) |
 | i18n | [next-intl](https://next-intl.dev/) 4 (`en`, `tr`) |
-| UI | Tailwind CSS, [shadcn/ui](https://ui.shadcn.com/) on Radix, Framer Motion |
+| UI | Tailwind CSS, [shadcn/ui](https://ui.shadcn.com/) on Radix; the landing page uses [three.js](https://threejs.org/) (WebGL) and [Lenis](https://lenis.darkroom.engineering/) (smooth scroll) |
 | Env validation | [Zod](https://zod.dev/), in `lib/env.ts` |
 | Tooling | ESLint 9 (flat config), Prettier, husky + lint-staged, Vitest + Testing Library |
 | Hosting | Vercel |
