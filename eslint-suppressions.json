@@ -182,11 +182,6 @@
       "count": 14
     }
   },
-  "components/ui/sparkles.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
   "components/ui/tracing-beam.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
