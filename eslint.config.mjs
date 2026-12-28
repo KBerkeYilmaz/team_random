@@ -70,6 +70,11 @@ export default tseslint.config(
       "build/**",
       "out/**",
       "coverage/**",
+      // Playwright e2e output (generated; gitignored, Phase 4c #200).
+      "playwright-report/**",
+      "test-results/**",
+      "blob-report/**",
+      "e2e/.state/**",
       "next-env.d.ts",
       // AUDIT #172 (issue #172): `.context/` is Conductor's gitignored,
       // workspace-local scratch folder (ephemeral — see root CLAUDE.md, Mandatory
