@@ -634,19 +634,23 @@ html[data-lw-ready][data-lw-beat]:not([data-lw-beat="hero"])
   display: inline-block;
   margin-top: 30px;
   white-space: nowrap;
+  /* More room below than the other masks: the underline sits under the descenders. */
+  padding-bottom: 0.5em;
+  margin-bottom: -0.5em;
   font-size: clamp(18px, 1.55vw, 24px);
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--lw-ink);
+  border-radius: 6px;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* The underline goes on the rising span: a link's own decoration doesn't reach into an
+   inline-block child. */
+.lw-copy-contact .lw-rise {
   text-decoration-line: underline;
   text-decoration-thickness: 1.5px;
-  text-underline-offset: 7px;
+  text-underline-offset: 0.3em;
   text-decoration-color: var(--lw-ink-soft);
-  border-radius: 6px;
-  transition:
-    text-underline-offset 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    text-decoration-color 220ms ease,
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .lw-copy-beat[data-state="in"] .lw-copy-contact {
   pointer-events: auto;
@@ -660,8 +664,7 @@ html[data-lw-ready][data-lw-beat]:not([data-lw-beat="hero"])
   transform: scale(0.98);
 }
 @media (hover: hover) and (pointer: fine) {
-  .lw-copy-contact:hover {
-    text-underline-offset: 4px;
+  .lw-copy-contact:hover .lw-rise {
     text-decoration-color: currentColor;
   }
 }
