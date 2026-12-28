@@ -46,11 +46,21 @@ export default async function DashboardLayout({
   // provider (and with it the init request) only renders for a caller who
   // passed the gate. The upload/delete authorization itself still lives in the
   // route's beforeUpload/beforeDelete hooks (issue #125), not here.
+  // #199: the two wrapper divs below used to live in app/[locale]/layout.tsx, around
+  // every page, together with the old site Navbar and Footer (which rendered nothing
+  // under /dashboard). The homepage became the liquid landing, which brings its own nav
+  // and needs none of that chrome, so the wrapper moved here unchanged: the dashboard's
+  // DOM, and with it its look, is exactly what it was (a one-screen grid holding a
+  // full-size flex row).
   return (
     <EdgeStoreProvider>
-      <DashboardSidebar>
-        <main>{children}</main>
-      </DashboardSidebar>
+      <div className="grid h-screen">
+        <div className="flex h-full w-full">
+          <DashboardSidebar>
+            <main>{children}</main>
+          </DashboardSidebar>
+        </div>
+      </div>
     </EdgeStoreProvider>
   );
 }

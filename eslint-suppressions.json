@@ -47,11 +47,6 @@
       "count": 1
     }
   },
-  "app/[locale]/page.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
   "app/api/email/count/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -75,20 +70,6 @@
   "components/DashboardSidebarNav.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    }
-  },
-  "components/LangSwitch.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "jsx-a11y/click-events-have-key-events": {
-      "count": 1
-    },
-    "jsx-a11y/no-static-element-interactions": {
-      "count": 1
     }
   },
   "components/MemberDetails.tsx": {
@@ -131,11 +112,6 @@
       "count": 1
     },
     "jsx-a11y/img-redundant-alt": {
-      "count": 1
-    }
-  },
-  "components/Navbar.tsx": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -187,23 +163,8 @@
       "count": 14
     }
   },
-  "components/ui/sparkles.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "components/ui/tracing-beam.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/ui/use-toast.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/ui/wavy-background.tsx": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },

@@ -1,0 +1,817 @@
+/* The liquid landing's styles. Everything is scoped to .lw-root (Landing.tsx) or to the
+   data attributes the engine sets on <html>, so nothing leaks into the dashboard if this
+   stylesheet is still loaded after a client-side navigation.
+
+   Two layouts share one markup:
+   - The story (html[data-lw-ready], set once the engine has drawn its first frame): the
+     page is as long as the story, the copy is fixed over the liquid, and each beat plays
+     a timed entrance and exit.
+   - The document (no data-lw-ready: before the engine has loaded, and for good when
+     WebGL2 is unavailable): the hero, then every beat stacked in the flow, readable and
+     reachable, over a static background. See the rules near the end. */
+
+/* ---- Tokens ------------------------------------------------------------------------
+   Ink follows the liquid's base (html[data-lw-ink], set by the engine): dark ink on a
+   bright base (the vivid orange of the dark theme, the porcelain of the light theme),
+   light ink on a dark one. Both shipped bases are bright, so the ink is dark in both
+   themes, and that is also the default before the engine runs. */
+.lw-root {
+  --lw-ink: #1c0a03;
+  --lw-ink-soft: rgb(28 10 3 / 0.66);
+  /* The vivid orange. Over a flat orange a thin (0.2) glass had nothing to refract and
+     read as a lighter orange band, and boosting saturation only made it more orange. So
+     it is frosty (0.5) and barely saturated, and reads as a pane of glass. The nav's own
+     text and icons get a darker ink (--lw-nav-text), because ink-soft measures only about
+     4:1 there (the beats' copy keeps it). The progress line is orange liquid (--lw-drop),
+     because a cream line disappears on cream glass. */
+  --lw-glass: rgb(255 245 236 / 0.5);
+  --lw-glass-edge: rgb(255 255 255 / 0.62);
+  --lw-glass-filter: blur(20px) saturate(125%);
+  --lw-glass-shadow: 0 16px 40px -18px rgb(120 32 0 / 0.5);
+  --lw-nav-text: rgb(28 10 3 / 0.8);
+  --lw-nav-hover: rgb(28 10 3 / 0.07);
+  --lw-nav-track: rgb(28 10 3 / 0.09);
+  --lw-drop: #e84d0c;
+  --lw-drop-glow: rgb(255 96 20 / 0.5);
+  --lw-cta-bg: #1c0a03;
+  --lw-cta-hover: #3b1a0b;
+  --lw-cta-text: #fff4e6;
+  --lw-light: #fff4e2;
+  --lw-light-glow: rgb(255 220 170 / 0.95);
+  /* How far the page runs on past the story's track. The story was tuned on a page that
+     still carried the old site footer below its track (182px tall; 202px at 447px wide
+     and under, where its one line wrapped: measured on the prototype), and the engine measures where the falls run dry from the
+     page's bottom edge (engine/scroll.ts: ctaTop is one screen above it). Keeping that
+     tail keeps the contact beat's pour exactly as it was approved. */
+  --lw-tail: 182px;
+}
+html:not(.dark) .lw-root {
+  /* Porcelain: the light is the orange itself. */
+  --lw-glass: rgb(255 255 255 / 0.5);
+  --lw-glass-edge: rgb(255 255 255 / 0.85);
+  --lw-glass-filter: blur(18px) saturate(170%);
+  --lw-glass-shadow: 0 14px 40px -14px rgb(160 60 20 / 0.28);
+  --lw-drop: #f2601a;
+  --lw-drop-glow: rgb(242 96 26 / 0.45);
+  --lw-light: #f2601a;
+  --lw-light-glow: rgb(242 96 26 / 0.45);
+}
+html[data-lw-ink="light"] .lw-root {
+  --lw-ink: #fff3e6;
+  --lw-ink-soft: rgb(255 243 230 / 0.68);
+  --lw-glass: rgb(24 14 10 / 0.42);
+  --lw-glass-edge: rgb(255 255 255 / 0.14);
+  --lw-glass-filter: blur(18px) saturate(170%);
+  --lw-glass-shadow: 0 14px 40px -12px rgb(0 0 0 / 0.6);
+  --lw-nav-text: rgb(255 243 230 / 0.74);
+  --lw-nav-hover: rgb(255 255 255 / 0.08);
+  --lw-nav-track: rgb(255 255 255 / 0.14);
+  /* On a dark base the light is cream. */
+  --lw-drop: #fff4e2;
+  --lw-drop-glow: rgb(255 220 170 / 0.95);
+  --lw-cta-bg: #fff3e6;
+  --lw-cta-hover: #ffe2c6;
+  --lw-cta-text: #1c0a03;
+}
+@media (max-width: 447px) {
+  .lw-root {
+    --lw-tail: 202px;
+  }
+}
+
+/* ---- The page ------------------------------------------------------------------------ */
+/* The story gives every beat its own length of scroll and sets --lw-track to fit it
+   (engine/form.ts); the page runs --lw-tail past it (see the tokens). */
+html[data-lw-ready] .lw-main {
+  min-height: calc(var(--lw-track, 0px) + var(--lw-tail));
+}
+
+/* The stage behind everything (LiquidCanvas). Its background is the liquid's base colour,
+   so the page has the right field (and the headline its contrast) from the first paint,
+   before the engine's opaque canvas covers it. */
+.lw-stage {
+  background: #eef0f3;
+}
+.dark .lw-stage {
+  background: #ec6a34;
+}
+
+/* Pull the liquid: a hand over a formed shape, a closed one while it is held
+   (engine/form.ts: html[data-lw-grab]). No text selection while dragging. */
+html[data-lw-grab="hover"] body {
+  cursor: grab;
+}
+html[data-lw-grab="pull"],
+html[data-lw-grab="pull"] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* Snap markers for touch scrolling left to the browser (engine/smooth.ts writes them where
+   each pillar holds). With the shipped settings Lenis pages touch itself and these stay
+   off. */
+html[data-lw-snap="touch"] {
+  scroll-snap-type: y proximity;
+}
+.lw-snap-mark {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* The static fallback (LiquidFallback): the base colour with a glow rising from where the
+   pool would be. The ink is dark in both themes, so both fallbacks are bright. */
+.lw-fallback {
+  background:
+    radial-gradient(
+      ellipse 80% 45% at 50% 100%,
+      rgb(226 71 11 / 0.18),
+      transparent 70%
+    ),
+    #eef0f3;
+}
+.dark .lw-fallback {
+  background:
+    radial-gradient(
+      ellipse 85% 50% at 50% 100%,
+      rgb(255 245 220 / 0.55),
+      rgb(255 184 114 / 0.25) 45%,
+      transparent 75%
+    ),
+    #ec6a34;
+}
+
+/* ---- The nav (LandingNav) -----------------------------------------------------------
+   Only as wide as what it holds, centred by the auto margins. */
+.lw-nav {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  margin: 0 auto;
+  color: var(--lw-ink);
+}
+.lw-nav-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 8px 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--lw-glass-edge);
+  background: var(--lw-glass);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    var(--lw-glass-shadow);
+  -webkit-backdrop-filter: var(--lw-glass-filter);
+  backdrop-filter: var(--lw-glass-filter);
+  /* It settles in once, on load. */
+  animation: lw-nav-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+@keyframes lw-nav-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.97);
+  }
+}
+@keyframes lw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.lw-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  margin-right: auto;
+  /* With "Let's talk" in the phone pill, a 320px screen would squeeze the name onto two
+     lines. */
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--lw-ink);
+}
+.lw-brand-drop {
+  width: 11px;
+  height: 11px;
+  /* A drop: one sharp corner, turned to point up. */
+  border-radius: 0 50% 50% 50%;
+  transform: rotate(45deg);
+  /* A deep orange body, so the drop still reads on the frosty, light glass. */
+  background: radial-gradient(circle at 38% 36%, #fff7ea, #ffa45c 40%, #e2480b);
+  box-shadow: 0 0 12px var(--lw-drop-glow);
+}
+/* The theme switch, then "Let's talk". The brand and the actions sit side by side, kept
+   apart by this margin. On wide screens nothing else spaces them (the pill fits its
+   content). On phones the brand's auto margin pushes the actions to the far end. */
+.lw-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 36px;
+}
+.lw-theme {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--lw-nav-text);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lw-theme:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lw-theme:hover {
+    color: var(--lw-ink);
+    background-color: var(--lw-nav-hover);
+  }
+}
+/* Both glyphs are in the markup; html.dark picks one, so it is right from the first paint.
+   The wrapper is its own part in the theme switch's view transition (it turns over). */
+.lw-theme-icon {
+  display: grid;
+  view-transition-name: lw-theme-icon;
+}
+.lw-theme-icon > svg {
+  grid-area: 1 / 1;
+}
+html.dark .lw-theme-sun,
+html:not(.dark) .lw-theme-moon {
+  display: none;
+}
+.lw-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--lw-cta-bg);
+  color: var(--lw-cta-text);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 220ms ease,
+    background-color 200ms ease;
+}
+.lw-cta:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lw-cta:hover {
+    background-color: var(--lw-cta-hover);
+  }
+}
+.lw-cta[data-full="1"] {
+  color: #1c0a03;
+}
+/* The liquid filling "Let's talk". Two layers, so the wobble can't swing the level: the
+   wrapper rises with --fill (0 empty .. 1 full); inside it, a big rounded square turns
+   slowly about its own centre, so its top edge wobbles a few px like a liquid surface. */
+.lw-cta-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateY(calc((1 - var(--fill, 0)) * 58px));
+}
+.lw-cta-fill::before {
+  content: "";
+  position: absolute;
+  left: -50%;
+  top: -8px;
+  width: 200%;
+  aspect-ratio: 1;
+  border-radius: 42%;
+  background: radial-gradient(
+    circle at 50% 12%,
+    #fff6e6,
+    #ffcf98 22%,
+    #ff9f55 42%
+  );
+  animation: lw-wave 5s linear infinite;
+}
+@keyframes lw-wave {
+  to {
+    rotate: 360deg;
+  }
+}
+.lw-cta-label {
+  position: relative;
+}
+.lw-brand:focus-visible,
+.lw-theme:focus-visible,
+.lw-cta:focus-visible {
+  outline: 2px solid var(--lw-ink);
+  outline-offset: 3px;
+}
+/* The thin line of liquid along the pill's bottom edge: how far down the page you are. */
+.lw-nav-progress {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lw-nav-track);
+  pointer-events: none;
+}
+.lw-nav-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  background: var(--lw-drop);
+  box-shadow: 0 0 8px var(--lw-drop-glow);
+}
+.lw-nav-progress-head {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--progress, 0) * 100%));
+}
+.lw-nav-progress-head::before {
+  content: "";
+  opacity: clamp(0, calc(var(--progress, 0) * 40), 1);
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lw-drop);
+  box-shadow: 0 0 10px 2px var(--lw-drop-glow);
+}
+
+/* The theme switch crossfades the whole page. LandingNav flips the theme class inside a
+   view transition and marks html[data-lw-theming] meanwhile, so these rules only touch
+   that transition. The liquid also eases across in the engine, under the fade. */
+html[data-lw-theming]::view-transition-old(root),
+html[data-lw-theming]::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The icon turns over: the old one rolls out, the new one rolls in. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lw-theming]::view-transition-old(lw-theme-icon) {
+    animation: lw-theme-out 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  html[data-lw-theming]::view-transition-new(lw-theme-icon) {
+    animation: lw-theme-in 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+@keyframes lw-theme-out {
+  to {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+}
+@keyframes lw-theme-in {
+  from {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.4);
+  }
+}
+
+/* ---- The hero (Landing.tsx) ---------------------------------------------------------
+   The page's <h1>, over the pool. It is in the markup from the server and visible from
+   the first paint (it is the page's largest text).
+
+   One screen tall: the engine keys the pool and the start of the story to this box. The
+   copy sits in the open band between the nav and the pool's far edge (76% down the hero),
+   on the beats' left edge (6vw), and it stays in the flow: it rides up with the pool it
+   sits above, and is off the top of the screen before the drained pool's falls spread
+   across it. (Held fixed like the beats' copy, the falls ran straight through the subline
+   in the light theme.) It still uses the story's beats: it fades out once the story
+   reaches its first beat (html[data-lw-beat] moves off "hero"), so it never lingers when
+   the page is restored mid-story, and it comes back with the arrival curve when you
+   scroll up to the pool. */
+.lw-hero {
+  position: relative;
+  height: 100vh;
+}
+.lw-hero-copy {
+  position: absolute;
+  left: 6vw;
+  top: 42vh;
+  top: 42lvh;
+  max-width: min(88vw, 15em);
+  transform: translate3d(0, -50%, 0);
+  color: var(--lw-ink);
+  font-size: clamp(44px, 5.1vw, 84px);
+}
+/* Display type: tight leading and negative tracking as it grows; balanced lines so the
+   sentence never leaves one word alone. */
+.lw-hero-title {
+  font-size: 1em;
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.lw-hero-sub {
+  max-width: 30em;
+  margin-top: 26px;
+  font-size: clamp(17px, 1.35vw, 21px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  /* The nav's ink, not ink-soft: at body size ink-soft measures under 4.5:1 on the
+     orange. */
+  color: var(--lw-nav-text);
+  text-wrap: pretty;
+}
+.lw-hero-title,
+.lw-hero-sub {
+  transition:
+    transform 1000ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 700ms ease,
+    filter 1000ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lw-hero-sub {
+  transition-delay: 90ms;
+}
+html[data-lw-ready][data-lw-beat]:not([data-lw-beat="hero"])
+  :is(.lw-hero-title, .lw-hero-sub) {
+  opacity: 0;
+  transform: translate3d(0, -36px, 0);
+  filter: blur(8px);
+  pointer-events: none;
+  transition:
+    transform 640ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 380ms ease 140ms,
+    filter 440ms ease;
+}
+
+/* ---- The beats' copy (PillarCopy) ----------------------------------------------------
+   Timed, not scrubbed. The engine sets each beat's data-state: "in" plays the entrance;
+   "above" (the story has passed it) or no state (below: not reached yet) is where it
+   rests. So exits leave, and returns arrive, the way the scroll goes. Transitions, not
+   keyframes: a beat that flips back mid-exit turns around from where it is. */
+.lw-copy {
+  /* Arrivals decelerate hard and settle slowly; departures ease both ways, quicker. */
+  --lw-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --lw-leave: cubic-bezier(0.65, 0, 0.35, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: var(--lw-ink);
+}
+.lw-copy-beat {
+  position: absolute;
+  inset: 0;
+}
+.lw-copy-title,
+.lw-copy-services {
+  position: absolute;
+  top: 50%;
+  transform: translate3d(0, -50%, 0);
+}
+.lw-copy-title {
+  left: 6vw;
+  max-width: 25vw;
+}
+.lw-copy-label {
+  margin-bottom: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--lw-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.lw-copy-title h2 {
+  font-size: clamp(56px, 6.4vw, 112px);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+}
+.lw-copy-services {
+  left: 71vw;
+  display: grid;
+  gap: 12px;
+  font-size: clamp(17px, 1.4vw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* The mask text rises out of. Padded, and pulled back by the same margins, so the
+   descender in "Design" and the tight tracking are not clipped. */
+.lw-mask {
+  display: block;
+  overflow: hidden;
+  padding: 0.08em 0.06em 0.2em;
+  margin: -0.08em -0.06em -0.2em;
+}
+.lw-copy-word {
+  display: inline-block;
+  vertical-align: top;
+}
+
+/* At rest below (not reached yet), above once passed, in while its shape holds. */
+.lw-char,
+.lw-rise {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 118%, 0);
+}
+.lw-char {
+  filter: blur(8px);
+}
+.lw-copy-beat[data-state="above"] .lw-char,
+.lw-copy-beat[data-state="above"] .lw-rise {
+  transform: translate3d(0, -118%, 0);
+}
+.lw-copy-beat[data-state="in"] .lw-char,
+.lw-copy-beat[data-state="in"] .lw-rise {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Departures, to either side: quick and nearly together. */
+.lw-char {
+  transition:
+    transform 640ms var(--lw-leave) calc(var(--c, 0) * 14ms),
+    opacity 380ms ease calc(var(--c, 0) * 14ms + 140ms),
+    filter 440ms ease calc(var(--c, 0) * 14ms);
+}
+.lw-rise {
+  transition:
+    transform 580ms var(--lw-leave) calc(var(--i, 0) * 30ms),
+    opacity 340ms ease calc(var(--i, 0) * 30ms + 120ms);
+}
+
+/* The arrival: the label leads, the title follows letter by letter, the services settle
+   last. Long and slow on purpose: it is the moment each beat lands. */
+.lw-copy-beat[data-state="in"] .lw-copy-label .lw-rise {
+  transition:
+    transform 1000ms var(--lw-arrive),
+    opacity 700ms ease;
+}
+.lw-copy-beat[data-state="in"] .lw-char {
+  transition:
+    transform 1250ms var(--lw-arrive) calc(140ms + var(--c, 0) * 50ms),
+    opacity 800ms ease calc(140ms + var(--c, 0) * 50ms),
+    filter 1000ms var(--lw-arrive) calc(140ms + var(--c, 0) * 50ms);
+}
+.lw-copy-beat[data-state="in"] .lw-copy-services .lw-rise {
+  transition:
+    transform 1150ms var(--lw-arrive) calc(460ms + var(--i, 0) * 95ms),
+    opacity 800ms ease calc(460ms + var(--i, 0) * 95ms);
+}
+
+.lw-copy-services .lw-rise {
+  align-items: center;
+  gap: 14px;
+}
+.lw-copy-services .lw-rise::before {
+  content: "";
+  width: 22px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.45;
+}
+.lw-copy-services .lw-rise {
+  display: inline-flex;
+}
+
+/* The services answer the pointer (the engine turns the pillar's liquid into the hovered
+   one's shape). Only while their beat is in; the rest of the copy stays click-through.
+   The hovered one firms up and its marker reaches out; the others step back. */
+.lw-copy-beat[data-state="in"] .lw-copy-services li {
+  pointer-events: auto;
+  cursor: default;
+}
+.lw-copy-services li {
+  transition: opacity 260ms ease;
+}
+.lw-copy-services .lw-rise::before {
+  transform-origin: left center;
+  transition:
+    transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 260ms ease;
+}
+@media (hover: hover) {
+  .lw-copy-services:hover li:not(:hover) {
+    opacity: 0.5;
+  }
+  .lw-copy-services li:hover .lw-rise::before {
+    transform: scaleX(1.35);
+    opacity: 0.9;
+  }
+}
+
+/* The contact beat's action: the address itself, under "Let's talk". It rises after the
+   title, on the services' timing, and takes clicks only while its beat is in. It hangs
+   below the title block rather than inside its flow, so "Let's talk" stays exactly where
+   the story centres it. The underline is the affordance: it tightens under the pointer,
+   and the link dips a touch on press. */
+.lw-copy-contact {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: inline-block;
+  margin-top: 30px;
+  white-space: nowrap;
+  /* More room below than the other masks: the underline sits under the descenders. */
+  padding-bottom: 0.5em;
+  margin-bottom: -0.5em;
+  font-size: clamp(18px, 1.55vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--lw-ink);
+  border-radius: 6px;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* The underline goes on the rising span: a link's own decoration doesn't reach into an
+   inline-block child. */
+.lw-copy-contact .lw-rise {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--lw-ink-soft);
+}
+.lw-copy-beat[data-state="in"] .lw-copy-contact {
+  pointer-events: auto;
+}
+.lw-copy-beat[data-state="in"] .lw-copy-contact .lw-rise {
+  transition:
+    transform 1150ms var(--lw-arrive) 460ms,
+    opacity 800ms ease 460ms;
+}
+.lw-copy-contact:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lw-copy-contact:hover .lw-rise {
+    text-decoration-color: currentColor;
+  }
+}
+.lw-copy-contact:focus-visible {
+  outline: 2px solid var(--lw-ink);
+  outline-offset: 4px;
+}
+
+@media (max-width: 767px) {
+  .lw-nav {
+    top: 12px;
+    width: calc(100vw - 24px);
+    max-width: none;
+  }
+  .lw-nav-pill {
+    height: 52px;
+    padding: 0 6px 0 18px;
+  }
+  /* The theme switch and "Let's talk" sit in the phone pill too. At 320px the brand, the
+     switch and the button leave about 4px spare with this margin. */
+  .lw-nav-actions {
+    margin-left: 8px;
+    margin-right: 2px;
+  }
+  .lw-copy-title,
+  .lw-copy-services {
+    left: 24px;
+    right: 24px;
+    max-width: none;
+    text-align: center;
+    transform: none;
+  }
+  .lw-copy-title {
+    top: 92px;
+  }
+  .lw-copy-label {
+    margin-bottom: 10px;
+  }
+  .lw-copy-title h2 {
+    font-size: 46px;
+  }
+  .lw-copy-services {
+    top: 180px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    font-size: 15px;
+  }
+  .lw-copy-services .lw-rise::before {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+  }
+  .lw-copy-contact {
+    right: 0;
+    width: fit-content;
+    margin: 18px auto 0;
+    font-size: 18px;
+  }
+  /* Phones: centred like the beats' copy, in the band between the pill and the pool. */
+  .lw-hero-copy {
+    left: 24px;
+    right: 24px;
+    max-width: none;
+    text-align: center;
+    font-size: clamp(36px, 10.4vw, 48px);
+  }
+  .lw-hero-sub {
+    margin: 18px auto 0;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The nav fades in on load instead of settling in; the theme crossfade is shorter (and
+     the icon simply crossfades, see above). */
+  .lw-nav-pill {
+    animation-name: lw-fade-in;
+    animation-duration: 300ms;
+  }
+  html[data-lw-theming]::view-transition-old(root),
+  html[data-lw-theming]::view-transition-new(root) {
+    animation-duration: 200ms;
+  }
+  .lw-cta-fill::before {
+    animation: none;
+  }
+  /* The copy simply cross-fades: no rising, no blur, no stagger. */
+  .lw-copy .lw-char,
+  .lw-copy .lw-rise,
+  .lw-copy-beat[data-state] .lw-char,
+  .lw-copy-beat[data-state] .lw-rise {
+    transform: none;
+    filter: none;
+    transition: opacity 240ms ease;
+  }
+  html[data-lw-ready][data-lw-beat]:not([data-lw-beat="hero"])
+    :is(.lw-hero-title, .lw-hero-sub),
+  .lw-hero-title,
+  .lw-hero-sub {
+    transform: none;
+    filter: none;
+    transition: opacity 240ms ease;
+  }
+}
+
+/* ---- The document layout (no engine) -------------------------------------------------
+   Before the engine has drawn its first frame, and for good when WebGL2 is unavailable,
+   nothing sets the beats' states or the page's length. So the copy leaves the fixed
+   overlay and becomes a plain stacked document under the hero: every beat visible, its
+   services listed, the contact link last. Over the static stage (or the fallback) the
+   ink is dark in both themes. */
+html:not([data-lw-ready]) .lw-copy {
+  position: static;
+  padding: 4vh 6vw 16vh;
+}
+html:not([data-lw-ready]) .lw-copy-beat {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 6vw;
+  padding: 9vh 0;
+  border-top: 1px solid var(--lw-nav-track);
+}
+html:not([data-lw-ready])
+  :is(.lw-copy-title, .lw-copy-services, .lw-copy-contact) {
+  position: static;
+  max-width: none;
+  transform: none;
+}
+html:not([data-lw-ready]) :is(.lw-char, .lw-rise) {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: none;
+}
+html:not([data-lw-ready]) :is(.lw-copy-services li, .lw-copy-contact) {
+  pointer-events: auto;
+}
+@media (max-width: 767px) {
+  html:not([data-lw-ready]) .lw-copy {
+    padding: 2vh 24px 12vh;
+  }
+  html:not([data-lw-ready]) .lw-copy-beat {
+    flex-direction: column;
+    align-items: center;
+    padding: 7vh 0;
+  }
+}

@@ -203,6 +203,8 @@ is low-ROI and largely redundant with the schema tests (see Flags).
   `error.issues` (no `flatten().fieldErrors` index-signature friction). Zero mocks.
 - **`components/forms/ContactForm.test.tsx`.** The one RTL smoke test: mounts the form in jsdom and
   proves empty-submit Zod messages surface as DOM text through the shadcn `<Form>`/`<FormMessage>`.
+  *(Later, #199: `ContactForm` and this test were deleted with the old homepage. The suite's RTL
+  smoke test is now `components/landing/Landing.test.tsx`, which renders the liquid homepage.)*
 
 ### Schema extraction + consolidation (the rider)
 

@@ -1,7 +1,8 @@
 # components/ — React components
 
 Read before adding a component. The subtrees have their own docs:
-`components/ui/CLAUDE.md` (shadcn + bespoke UI) and `components/forms/CLAUDE.md` (forms).
+`components/ui/CLAUDE.md` (shadcn + bespoke UI), `components/forms/CLAUDE.md` (forms) and
+`components/landing/CLAUDE.md` (the liquid homepage: its WebGL engine, copy and nav).
 
 ## `"use client"` discipline
 Most files here are client components today (hooks, Framer Motion, dropzones, session) —

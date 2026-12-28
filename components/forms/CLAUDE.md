@@ -11,7 +11,9 @@ and a `Loader2` spinner while submitting.
 - **Server-action forms** `await` the action in `onSubmit` and branch on `result.error` /
   `result.message`: `NewMemberForm`, `EditMemberForm`, `NewWorkForm`, `EditWorkForm`,
   `EditUserForm`, `EditUserPasswordForm`.
-- **Non-action form:** `ContactForm` → `sendEmail` (a `fetch` wrapper, not an action).
+- **No non-action form is left.** `ContactForm` (→ `sendEmail`, a `fetch` wrapper) was
+  **deleted in #199** with the old homepage; the landing's "Let's talk" is a mailto link.
+  `contactSchema` stays in `actions/schemas.ts` until #116 removes the email stack.
   `LoginForm` (→ `signIn.email`, Better Auth) was **deleted in #179** along with the
   `/login` page; its `loginSchema` is kept in `actions/schemas.ts` for the next login page.
 - Image uploads go through `useEdgeStore()` **before** the action is called. EdgeStore is
@@ -28,8 +30,8 @@ and a `Loader2` spinner while submitting.
 ## Gotchas
 - **Schema source is unified (as of Phase 4b / #153):** every form's Zod schema lives in
   `actions/schemas.ts` and is shared with its action/consumer via `z.infer` — member/work,
-  `updatePasswordSchema` (`EditUserPasswordForm`), and now contact/editUser
-  (`ContactForm`/`EditUserForm`) — plus `loginSchema`, currently unused since `LoginForm` was
+  `updatePasswordSchema` (`EditUserPasswordForm`), and editUser (`EditUserForm`) — plus
+  `contactSchema`, whose form was deleted in #199, and `loginSchema`, currently unused since `LoginForm` was
   removed in #179 but kept for the next login page. No form carries an inline `z.object` anymore: edit
   the schema once and both the form (`zodResolver`) and the action (`safeParse`) follow.
   - `updatePasswordSchema` closed the old client `min(3)` vs server `min(8)` drift (#126) — all
@@ -38,6 +40,6 @@ and a `Loader2` spinner while submitting.
     copy-pasted "Member name…").
 - The client `role !== "admin"` bail-out is a **UX hint only** — the action's
   `requireAdmin()` is the real boundary.
-- `ContactForm`'s `if (result.error)` branch is **live**: `sendMail` honours `response.ok`
-  (issue #127) and returns `{ error }` on a failed send, so a failure shows the
-  **destructive** toast (a 503 surfaces an `"email-not-configured"` hint).
+- `sendMail` honours `response.ok` (issue #127) and returns `{ error }` on a failed send.
+  Its only caller was `ContactForm` (deleted in #199), so it has no caller now; #116
+  removes it with the rest of the email stack.
