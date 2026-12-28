@@ -60,8 +60,16 @@ export default function LiquidCanvas() {
           engine = createEngine({
             host,
             fonts: { sans: inter.style.fontFamily },
+            // The WebGL context was lost (the GPU reset, the browser reclaimed it). The
+            // fallback replaces the liquid, and the engine is disposed on the next task
+            // (not inside the browser's context-loss event): that clears the story's
+            // attributes and length on <html>, so the page drops back to the plain
+            // document layout and every beat, the email link included, is readable and
+            // reachable again rather than frozen on whichever beat was showing.
             onFallback: () => {
-              if (!dead) setFailed(true);
+              if (dead) return;
+              setFailed(true);
+              setTimeout(() => engine?.dispose(), 0);
             },
           });
         } catch (err) {
