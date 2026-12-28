@@ -3,20 +3,49 @@
 // (the dynamic import() below runs only in the browser), so three.js is not among the
 // page's first-load scripts and the first paint (the hero headline) never waits for it.
 // The host renders empty on the server.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { inter } from "@/app/fonts";
 
 import type { Engine } from "./engine/engine";
 import LiquidFallback from "./LiquidFallback";
 
+/**
+ * Whether this browser can create a WebGL2 context at all, probed once on a throwaway
+ * canvas (and released straight away). Without it the engine would download three.js
+ * only for its renderer to fail, logging errors on the way, so the page goes straight to
+ * the fallback instead.
+ */
+let webgl2: boolean | null = null;
+function hasWebGL2(): boolean {
+  if (webgl2 === null) {
+    try {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      webgl2 = gl !== null;
+    } catch {
+      webgl2 = false;
+    }
+  }
+  return webgl2;
+}
+// The probe never changes, so there is nothing to subscribe to. On the server (and while
+// hydrating) the answer is "yes", so the markup matches; the fallback appears right after.
+const noopSubscribe = () => () => {};
+
 export default function LiquidCanvas() {
   const hostRef = useRef<HTMLDivElement>(null);
-  // Set once the engine can't run: no WebGL2, the chunk failed to load, or the context was
-  // lost. Then the static fallback shows and stays for the life of the page.
+  const noWebGL2 = useSyncExternalStore(
+    noopSubscribe,
+    () => !hasWebGL2(),
+    () => false,
+  );
+  // Set once the engine fails after all: the chunk failed to load, the renderer could not
+  // start, or the context was lost. Then the fallback shows for the life of the page.
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (noWebGL2) return;
     // `dead` guards the async import: under dev Strict Mode this effect mounts, unmounts
     // and mounts again, and a slow import must not create an engine after unmount.
     let dead = false;
@@ -49,7 +78,7 @@ export default function LiquidCanvas() {
       dead = true;
       engine?.dispose();
     };
-  }, []);
+  }, [noWebGL2]);
 
   return (
     <div
@@ -57,7 +86,7 @@ export default function LiquidCanvas() {
       aria-hidden="true"
       className="lw-stage pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full overflow-hidden"
     >
-      {failed && <LiquidFallback />}
+      {(noWebGL2 || failed) && <LiquidFallback />}
     </div>
   );
 }
