@@ -80,5 +80,5 @@ Per the "surface new concerns; don't smuggle them in" convention, findings notic
 ## Follow-ups for later phases
 
 - **Phase 3 (TypeScript):** migrate `actions/*` and `models/*` to `.ts`; the wrong-entity messages and unused bindings above get caught here.
-- **Phase 4 (tooling/tests/CI):** fix the ESLint flat config (unblocks lint-in-build); decide on a `lib/logger.ts` abstraction; when tests import the auth surface, the `typeof window` guard keeps `lib/env.ts` importable under Vitest without a `server-only` alias.
+- **Phase 4 (tooling/tests/CI):** fix the ESLint flat config (unblocks lint-in-build); decide on a `lib/logger.ts` abstraction *(decided in Phase 4d: deferred — see [../phase4/tooling-tests-ci.md](../phase4/tooling-tests-ci.md))*; when tests import the auth surface, the `typeof window` guard keeps `lib/env.ts` importable under Vitest without a `server-only` alias.
 - **Phase 8 (frontend polish):** client-component log cleanup; error boundaries around the `?.map` fragility.
