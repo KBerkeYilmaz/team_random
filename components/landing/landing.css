@@ -39,8 +39,8 @@
   --lw-light: #fff4e2;
   --lw-light-glow: rgb(255 220 170 / 0.95);
   /* How far the page runs on past the story's track. The story was tuned on a page that
-     still carried the old site footer below its track (182px tall, 202px once its one
-     line wrapped on a phone), and the engine measures where the falls run dry from the
+     still carried the old site footer below its track (182px tall; 202px at 447px wide
+     and under, where its one line wrapped: measured on the prototype), and the engine measures where the falls run dry from the
      page's bottom edge (engine/scroll.ts: ctaTop is one screen above it). Keeping that
      tail keeps the contact beat's pour exactly as it was approved. */
   --lw-tail: 182px;
@@ -73,7 +73,7 @@ html[data-lw-ink="light"] .lw-root {
   --lw-cta-hover: #ffe2c6;
   --lw-cta-text: #1c0a03;
 }
-@media (max-width: 451px) {
+@media (max-width: 447px) {
   .lw-root {
     --lw-tail: 202px;
   }
