@@ -957,6 +957,12 @@ export function createForm(ctx: LiquidContext): LiquidSystem {
         }
       }
       storyY = y;
+      // Reduced motion draws one static frame per scroll position, so the top of the page
+      // needs a frame of its own: the hero holds it, up to where the beat switches to
+      // Design, with no shape and no falls behind the headline (the first shape used to
+      // show from the very top, under its own copy). Read by the shapes, the falls and
+      // the copy below.
+      const reducedHero = f.reduced && y < at(0) + 0.5 * FIRST_POUR * len(0);
       // The first shape's pour-in, scrubbed (0..1).
       const form0 = clamp((y - at(0)) / (FIRST_POUR * len(0)), 0, 1);
 
@@ -970,7 +976,7 @@ export function createForm(ctx: LiquidContext): LiquidSystem {
         } else if (f.reduced) {
           // No pours or melts under reduced motion: the slot's shape, simply there.
           const inSlot = y >= s0 && (y < s0 + len(k) || k === n - 1);
-          form[k] = inSlot || (k === 0 && y < s0) ? 1 : 0;
+          form[k] = !reducedHero && (inSlot || (k === 0 && y < s0)) ? 1 : 0;
         } else {
           form[k] =
             k === 0 ? form0 : clamp((y - s0) / (p.pourLen * unit), 0, 1);
@@ -1014,9 +1020,8 @@ export function createForm(ctx: LiquidContext): LiquidSystem {
       if (pinned >= 0) copyNow = pinned;
       else if (f.reduced) {
         // Reduced motion: no timed windows, each beat's copy simply holds its own stretch
-        // of scroll. The hero headline holds the top, up to where the beat switches to
-        // Design (below); the first beat's copy used to show from the very top, over it.
-        copyNow = y >= at(0) + 0.5 * FIRST_POUR * len(0) ? 0 : -1;
+        // of scroll, and the hero holds the top (reducedHero, above).
+        copyNow = reducedHero ? -1 : 0;
         for (let k = 1; k < n; k++) if (y >= at(k)) copyNow = k;
       } else {
         const keep = 0.03 * unit;
@@ -1125,7 +1130,9 @@ export function createForm(ctx: LiquidContext): LiquidSystem {
       sheetParams.fadeIn = lerp(0.2, 0.03, dry);
       sheet.update({
         ...f,
-        pour: f.pour * smoothstep(0, 0.25, drain) * (1 + 0.7 * handover),
+        pour: reducedHero
+          ? 0
+          : f.pour * smoothstep(0, 0.25, drain) * (1 + 0.7 * handover),
         sourceY: lerp(f.sourceY, -40, dry),
         params: { ...f.params, cascade: sheetParams },
       });

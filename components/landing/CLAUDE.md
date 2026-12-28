@@ -96,7 +96,8 @@ when the WebGL context is lost, the page is a plain document over a static stage
 With `prefers-reduced-motion: reduce` the engine draws a static frame per scroll position
 (no time, no springs, no scroll lag, no hero pool), repainting only when something changes.
 Each beat's copy simply holds its own stretch of scroll and crossfades (no rising, no blur,
-no stagger); the hero holds the top of the page. Glides become jumps, the nav fades in
+no stagger); the hero holds the top of the page, over a clean frame (no shape and no
+falls behind the headline until the beat switches to Design). Glides become jumps, the nav fades in
 rather than settling, the "Let's talk" wave stops, and the theme crossfade is shorter.
 
 ## Changing the copy
