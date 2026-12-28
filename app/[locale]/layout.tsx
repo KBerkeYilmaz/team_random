@@ -2,8 +2,6 @@ import { use } from "react";
 import "../globals.css";
 import { NextIntlClientProvider, useMessages } from "next-intl";
 
-import Footer from "@/components/Footer";
-import { Navbar } from "@/components/Navbar";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/providers/theme-provider";
 
@@ -48,12 +46,13 @@ export default function LocaleLayout(props: {
           enableSystem
           disableTransitionOnChange
         >
+          {/* #199: no site chrome here any more. The old Navbar and Footer (and the
+              grid wrapper around them) only ever showed on the homepage, which is now
+              the liquid landing with its own nav (components/landing/). The wrapper
+              moved, unchanged, into app/[locale]/(dashboard)/layout.tsx, so the
+              dashboard looks exactly as before. */}
           <NextIntlClientProvider messages={messages}>
-            <div className="grid h-screen">
-              <Navbar />
-              <div className="flex h-full w-full">{children}</div>
-              <Footer />
-            </div>
+            {children}
           </NextIntlClientProvider>
         </ThemeProvider>
         <Toaster />
