@@ -111,7 +111,7 @@ Swap the auth engine to Better Auth over MongoDB, keep Mongoose for domain model
 - **ESLint 9 flat config** `eslint.config.mjs`: `next/core-web-vitals` + `next/typescript` + `react-hooks` + `jsx-a11y` + `import` (order).
 - **Prettier** explicit `prettier.config.mjs` (wire the already-installed tailwind class-sort plugin).
 - **Pre-commit**: `husky` + `lint-staged` → `eslint --fix` + `prettier` + `tsc --noEmit` on staged files.
-- **Tests**: **Vitest** + RTL (Zod schemas, `ActionResult` logic, `requireAdmin`, form validation — incl. a test proving the forged-role request is rejected) and **Playwright** e2e (login, role enforcement, CRUD, contact form).
+- **Tests**: **Vitest** + RTL (Zod schemas, `ActionResult` logic, `requireAdmin`, form validation — incl. a test proving the forged-role request is rejected) and **Playwright** e2e (login, role enforcement, CRUD, the homepage). (The contact form went with the old homepage in #199: the liquid landing's "Let's talk" is a mailto link, so a homepage smoke spec replaces the contact-form flow.)
 - **CI** `.github/workflows/ci.yml`: install → `tsc --noEmit` → lint → `vitest run` → `next build` → Playwright (test DB / `mongodb-memory-server`), Node 24.
 - **Docs**: real `README`; `.env.example` generated from `lib/env.ts` (single source of truth).
 - **Logging abstraction (candidate, deferred from Phase 2)**: Phase 2 deliberately kept a plain `console.error("<fn> failed:", …)` in catch blocks (YAGNI). If the server logs later need structure / levels / redaction, add a small `lib/logger.ts` here and route the action + route-handler catches through it.
@@ -153,7 +153,7 @@ Swap the auth engine to Better Auth over MongoDB, keep Mongoose for domain model
 
 ## Phase 7 — i18n completion (P1/P2) · ~1–2 days
 
-- **i18n**: expand `messages/en.json`/`tr.json` from 2 keys to full coverage; extract ~95% hardcoded strings (Navbar, Footer, `HeroWavy`, About, forms, ~30 Zod messages) into namespaced keys via `useTranslations`/`getTranslations`; move Zod messages into schema factories taking `t` so validation localizes.
+- **i18n**: expand `messages/en.json`/`tr.json` from 2 keys to full coverage; extract ~95% hardcoded strings (the liquid homepage's copy, already gathered in `components/landing/story.ts` since #199; the dashboard; forms; ~30 Zod messages) into namespaced keys via `useTranslations`/`getTranslations`; move Zod messages into schema factories taking `t` so validation localizes.
 
 **Verify:** EN/TR toggle switches every visible string incl. validation errors; `npm run build`.
 

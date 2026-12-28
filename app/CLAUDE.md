@@ -5,7 +5,11 @@ Read before adding a route or layout. Route handlers have their own doc:
 
 ## Layout
 - Every page lives under `app/[locale]/` (locales `en` / `tr`). The `[locale]/layout.tsx`
-  wraps the public site: next-intl + theme providers, Navbar/Footer/Toaster.
+  holds the providers every page shares (next-intl, theme) plus the Toaster and Analytics,
+  and **no site chrome** (#199). The homepage (`page.tsx`) renders only the liquid landing
+  (`components/landing/`), which brings its own nav. The old Navbar/Footer are deleted;
+  the `grid h-screen` / `flex h-full w-full` wrapper they sat in moved, unchanged, into
+  the `(dashboard)` layout, so the dashboard's DOM is what it was.
 - The **`(dashboard)` route group** is the admin area — `members/`, `works/`, `inbox/`,
   `account/`, most with an `[id]/` detail route, a `columns.tsx`, and a `loading.tsx`.
 - **`<EdgeStoreProvider>` lives in the `(dashboard)` layout, not the `[locale]` one (#165).**

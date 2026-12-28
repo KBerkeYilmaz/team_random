@@ -16,8 +16,9 @@ differently.
   clearly marked — the regeneration diff needs to stay legible.
 
 ## 2. Bespoke / aceternity-style effects
-`lamp`, `sparkles`, `wavy-background`, `tracing-beam`, `typewriter-effect`, and the
-`mail/` inbox UI are **custom** (Framer Motion / canvas) — **not** shadcn, so the CLI
-won't regenerate them. Edit these by hand.
+The `mail/` inbox UI is **custom** — **not** shadcn, so the CLI won't regenerate it. Edit
+it by hand. (The old homepage's aceternity-style effects — `lamp`, `sparkles`,
+`wavy-background`, `tracing-beam`, `typewriter-effect` — were deleted with it in #199; the
+homepage's effects live in `components/landing/` now.)
 
 Shared helper for both: `cn()` from `lib/utils.ts`.

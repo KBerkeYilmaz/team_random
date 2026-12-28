@@ -33,8 +33,9 @@ Match this; don't invent a per-action shape.
 Every Zod schema lives in `actions/schemas.ts` and is **shared** with the forms via
 `z.infer` — `memberSchema` / `updateMemberSchema` / `workSchema`, `updatePasswordSchema`
 (`updateUserPassword` ⇄ `EditUserPasswordForm`, #126), and `editUserSchema`
-(`updateUser` ⇄ `EditUserForm`, extracted in 4b), plus `contactSchema` for the non-action
-`ContactForm`. `loginSchema` / `LoginInput` (and their tests) are kept with no consumer
+(`updateUser` ⇄ `EditUserForm`, extracted in 4b), plus `contactSchema`, whose
+`ContactForm` was deleted with the old homepage in #199 (it stays until #116 removes the
+email stack). `loginSchema` / `LoginInput` (and their tests) are kept with no consumer
 today: `LoginForm` and the `/login` page were removed in #179, and the next login page
 will reuse them — don't delete them as dead code. Edit a schema once and both
 the action's `safeParse` and the form's `zodResolver` follow — no action or form carries

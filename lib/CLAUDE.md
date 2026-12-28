@@ -62,8 +62,9 @@ that it is a preview build. Everything the app configures still goes through `li
 - `sendMail.ts` — `sendEmail()`, a plain `fetch` wrapper POSTing to the contact API.
   **Not** a server action. It **honours `response.ok`** (issue #127): a failed send returns
   `{ error, message }` (a 503 → an `"email-not-configured"` hint; other non-ok responses /
-  a network throw → a generic `"send-failed"`), while success returns `{ message }`. So a
-  caller's `.error` branch is **live** — `ContactForm` shows a destructive toast on failure.
+  a network throw → a generic `"send-failed"`), while success returns `{ message }`. It
+  has **no caller left**: `ContactForm` was deleted with the old homepage in #199, and
+  #116 removes the email stack.
 - `utils.ts` — `cn()` (clsx + tailwind-merge), the shadcn helper.
 
 There is no logger module — logging is bare `console.error`. Better Auth and Mongoose
