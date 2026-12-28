@@ -16,6 +16,10 @@ caveats that apply to app code do **not** apply to these scripts.
   no DB writes). Example: `scripts/adhoc/check-doc-paths.mjs` — fails if any tracked `CLAUDE.md`
   references a file that no longer exists (wired into `.github/workflows/docs-check.yml`
   and `npm run check:docs`). Its exact scope is below.
+- **`migrations/`** — one-time data/schema migrations, run **manually** against a DB
+  copy (they mutate data). Example: `scripts/migrations/migrate-to-better-auth.ts` — the
+  bcrypt-preserving next-auth → Better Auth migration (see
+  `docs/migration/phase1/better-auth.md`).
 
 ## What `check:docs` checks (and what it misses)
 
@@ -35,10 +39,6 @@ waterfall. Know its limits before you trust a green run:
   such as the AGENTS.md that `next dev` writes, passes locally and in the
   `.claude/hooks/check-docs-on-claudemd.sh` hook, but fails in CI's clean checkout. Name
   such files without backticks.
-- **`migrations/`** — one-time data/schema migrations, run **manually** against a DB
-  copy (they mutate data). Example: `scripts/migrations/migrate-to-better-auth.ts` — the
-  bcrypt-preserving next-auth → Better Auth migration (see
-  `docs/migration/phase1/better-auth.md`).
 
 ## Conventions
 
