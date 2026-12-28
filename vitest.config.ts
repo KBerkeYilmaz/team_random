@@ -59,6 +59,11 @@
 //     its tests failed against the wrong node_modules. Same fix #172 applied to
 //     ESLint (Phase 5, #194).
 //
+//   test.exclude also lists "e2e/**" (Phase 4c, #200): the Playwright specs
+//     are named `*.spec.ts`, which Vitest's default include also matches. They
+//     import @playwright/test and need the e2e server, so Vitest must never
+//     collect them; `npm run test:e2e` runs them instead.
+//
 //   test.setupFiles: ["./vitest.setup.ts"]
 //     Registers the jest-dom matchers — see that file for why it lives at the
 //     repo root and is imported once globally.
@@ -101,7 +106,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: false,
-    exclude: [...configDefaults.exclude, ".context/**"],
+    exclude: [...configDefaults.exclude, ".context/**", "e2e/**"],
     setupFiles: ["./vitest.setup.ts"],
   },
 });

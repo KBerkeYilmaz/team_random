@@ -7,6 +7,13 @@
 
 # testing
 /coverage
+# Playwright e2e output (Phase 4c, #200): HTML report, per-test traces and
+# screenshots, and the harness's run-state file (e2e/support/server.ts).
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+/e2e/.state/
 
 # next.js
 /.next/

@@ -15,6 +15,15 @@
 # right after the type-check so a lint or unit-test failure fails the job fast,
 # before the slow `next build`. Keep the job name `typecheck-and-build` (it is the
 # required branch-protection status check) — add steps to it, never rename it.
+#
+# End-to-end tests (Phase 4c, #200; moved here from 4d so the suite lands already
+# enforced): after the build, the LAST steps of this job run Playwright
+# (`npm run test:e2e`, Chromium only) against that same build via `next start`.
+# The e2e harness starts its own throwaway in-memory MongoDB (mongodb-memory-
+# server) and hands `next start` an explicit placeholder env, so the job stays
+# secret-free and the unreachable MONGO_URI above is never used by the tests
+# (see e2e/CLAUDE.md). The Chromium build and the MongoDB binary are cached
+# between runs, and the Playwright report is uploaded when the job fails.
 name: build-check
 
 on:
@@ -52,3 +61,32 @@ jobs:
         run: npm run test
       - name: Production build (next build)
         run: npm run build
+      # --- Phase 4c (#200): end-to-end tests. Kept as separate steps at the END
+      # of the job (after the build they reuse) so other slices can add steps
+      # earlier in the job without touching these. ---
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Cache MongoDB binary (mongodb-memory-server)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: mongodb-binaries-${{ runner.os }}-
+      - name: Install Chromium for Playwright (with OS dependencies)
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (playwright test)
+        # MONGOMS_DOWNLOAD_DIR points mongodb-memory-server at the cached folder
+        # above; on a cache miss it downloads the MongoDB binary there once.
+        run: MONGOMS_DOWNLOAD_DIR="$HOME/.cache/mongodb-binaries" npm run test:e2e
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

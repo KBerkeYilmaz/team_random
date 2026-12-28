@@ -1,21 +1,26 @@
 # Phase 4 — Tooling, Tests, CI
 
-**Status: 🚧 In progress** — part of epic [#81](https://github.com/KBerkeYilmaz/team_random/issues/81),
+**Status: ✅ Shipped** — all four slices (4a PR #146, 4b PR #154, 4c PR #203, 4d PR #202) — part of epic [#81](https://github.com/KBerkeYilmaz/team_random/issues/81),
 tracked by umbrella issue [#144](https://github.com/KBerkeYilmaz/team_random/issues/144).
-Shipping as **four focused slices**, each its own issue + branch + PR (decision locked with the
+Shipped as **four focused slices**, each its own issue + branch + PR (decision locked with the
 user: a phase this large ships as focused PRs under an umbrella issue rather than one mega-PR).
 
 | Slice | Concern | Issue | Status |
 |---|---|---|---|
 | **4a** | Tooling guardrails — ESLint 9 flat config, Prettier, husky + lint-staged | [#145](https://github.com/KBerkeYilmaz/team_random/issues/145) | ✅ Shipped — PR [#146](https://github.com/KBerkeYilmaz/team_random/pull/146) |
 | **4b** | Unit tests — Vitest + RTL (`requireAdmin` forged-role, Zod schemas, `ContactForm`) | [#153](https://github.com/KBerkeYilmaz/team_random/issues/153) | ✅ Shipped — PR [#154](https://github.com/KBerkeYilmaz/team_random/pull/154) |
-| 4c | E2E — Playwright (login, role enforcement, CRUD, contact) + `mongodb-memory-server` | _tbd_ | Not started |
+| **4c** | E2E — Playwright (role enforcement, auth lock-down, CRUD, contact API, public pages) + `mongodb-memory-server`; e2e step in CI | [#200](https://github.com/KBerkeYilmaz/team_random/issues/200) | ✅ Shipped — PR [#203](https://github.com/KBerkeYilmaz/team_random/pull/203); see [Slice 4c](#slice-4c--e2e-playwright-shipped-pr-203) |
 | **4d** | CI + docs — lint + Vitest in the required CI job; real README; `.env.example` drift test; logger deferred | [#201](https://github.com/KBerkeYilmaz/team_random/issues/201) | ✅ Shipped — PR [#202](https://github.com/KBerkeYilmaz/team_random/pull/202); see [Slice 4d](#slice-4d--ci--docs) |
 
 Phase 4 was pulled **ahead of the Next 16 bump** (Phase 5) by the 2026-07-09 reshape so the tests
 exist as a regression net for that upgrade. **On 2026-12-27 the owner pulled Phase 5 ahead of 4c / 4d**
 (Next 14 no longer gets fixes), so 4c / 4d now land on Next 16 — see
 [../phase5/next-16-react-19.md](../phase5/next-16-react-19.md). This doc is extended in 4b–4d.
+
+**Re-slice (2026-12-27, owner decision):** the **e2e CI step moved from 4d into 4c**, so the
+Playwright suite lands already enforced by the required `typecheck-and-build` check instead of
+waiting for 4d. 4c appends its steps at the end of that job (after the build they reuse); 4d keeps
+lint + the unit tests in CI, the README and the `.env.example` work.
 
 ---
 
@@ -150,7 +155,7 @@ Composed with `typescript-eslint`'s `config()` helper:
 
 ---
 
-## Slice 4b — Unit tests (this PR)
+## Slice 4b — Unit tests (shipped, PR #154)
 
 ### Problem it addresses
 
@@ -267,10 +272,128 @@ it ships inside 4b (user-approved, not unrelated churn):
 
 ---
 
-## Slices 4c–4d (sketched — own issues/PRs later)
-- **4c (e2e):** Playwright with `mongodb-memory-server` + a seeded admin. Flows: login, dashboard
-  redirect when logged-out/non-admin, member/work CRUD, contact form. EdgeStore + Gmail SMTP/IMAP
-  stubbed (no creds in CI).
+## Slice 4c — E2E (Playwright) (shipped, PR #203)
+
+Issue [#200](https://github.com/KBerkeYilmaz/team_random/issues/200), PR [#203](https://github.com/KBerkeYilmaz/team_random/pull/203). Folder doc:
+[`e2e/CLAUDE.md`](../../../e2e/CLAUDE.md) (how to run it, and the harness rules).
+
+### Problem it addresses
+
+4b gave the repo unit tests, but nothing exercised the running app: role enforcement on the
+dashboard pages and API routes, the dashboard CRUD flows, the auth lock-down (#180) and the public
+pages were checked only by hand. 4c adds a browser-level suite that runs against a real production
+build and is enforced by the required CI check.
+
+### The harness
+
+- **Playwright 1.66, Chromium only**, against `next build` + `next start` (`playwright.config.ts`,
+  `npm run test:e2e`). The script does not build; CI reuses the build its job just made.
+- **`e2e/support/server.ts` is the `webServer`.** It starts an in-memory MongoDB, builds `MONGO_URI`
+  from it, asserts the host is loopback, and spawns `next start` with a clean, explicit env.
+  It is a wrapper rather than `globalSetup` because Playwright starts top-level `webServer`s
+  **before** `globalSetup` (TestConfig.webServer docs), and the server needs the URI at boot.
+- **Database:** `mongodb-memory-server-core` **10.4.3** (MongoDB 7.0.24 binary). See decision 1.
+- **Seeded sessions:** sign-in is disabled (#180), so `signInAs(role)` inserts a Better Auth `user`
+  and `session` directly (ObjectId `_id` and `userId`, the admin plugin's fields) and sets
+  `better-auth.session_token` signed with the placeholder `BETTER_AUTH_SECRET`. The format
+  (`encodeURIComponent(token + "." + base64(HMAC-SHA256(secret, token)))`, no `__Secure-` prefix
+  over http) was read from better-auth 1.6.23 / better-call 1.3.7. No `account` document is
+  needed: `getSession` reads only `session` + `user`. **App auth is unchanged**: no flag, plugin or
+  test endpoint was added to `lib/auth.ts` or any app code.
+
+### The safety guard (all of these, not one)
+
+1. `MONGO_URI` is built from the memory server the harness started, never read from the
+   environment or a `.env*` file.
+2. Its host is asserted to be `127.0.0.1` / `localhost` before the server connects, and again in
+   the seeding helpers before they connect.
+3. `next start` gets **every** `lib/env.ts` variable explicitly (optional ones included) and
+   nothing else from the shell except `PATH` / `HOME` / `TMPDIR`. The run fails if `lib/env.ts`
+   gains a key the harness doesn't set. Next fills a variable from `.env.local` only when it is
+   undefined in the process env (`@next/env` `processEnv`: a file value is applied only when
+   `typeof processEnv[key] === "undefined"`), so a stray `.env.local` is inert. The rule to move
+   `.env.local` out of the repo before any build/dev/start run stays anyway.
+4. Dedicated port 3999 with `reuseExistingServer: false`, so Playwright can never attach to a dev
+   server booted from the real `.env.local`.
+5. Nothing is dropped: specs insert and delete by id, and the memory server's temporary directory
+   is removed on shutdown (SIGTERM via `gracefulShutdown`).
+6. `APP_EMAIL` / `APP_PASSWORD` are `""`, so no spec can send mail.
+
+### The specs (35 tests)
+
+| Spec | Covers |
+|---|---|
+| `e2e/public.spec.ts` | `/` and `/tr`: 200, `<html lang>`, exactly one `<h1>`, no uncaught page errors, no 5xx, zero console errors except the `/_vercel/insights/script.js` 404; `/en` is served at `/` |
+| `e2e/auth-lockdown.spec.ts` | `sign-up/email` + `sign-in/email` → 404; `get-session` → 200 `null`; `/api/auth/ok` → 200; `proxy.ts` bounces `/dashboard`, `/dashboard/members`, `/tr/dashboard/works`, `/about` to `/` with no cookie; anonymous `POST /api/edgestore/init` → 500 `CREATE_CONTEXT_ERROR`, no ctx cookie (#198) |
+| `e2e/roles.spec.ts` | anonymous, forged cookie, `user` and `admin` against all 7 dashboard pages (`requireAdminPage()`) and the API guards: `GET /api/email` and `/api/email/count` (401 / admin passes), `POST /api/user` (401 / 401 / 403 / 201 with the role forced to `user`), EdgeStore init (refused for every non-admin) |
+| `e2e/crud.spec.ts` | admin create, edit and delete for members and works, through the UI and server actions, each step checked in the database |
+| `e2e/contact.spec.ts` | `POST /api/email` → 503 `email-not-configured` (the homepage's contact form went away with #199, so the form tests did too) |
+
+### Key decisions & deviations (flagged per the self-correction rule)
+
+1. **`mongodb-memory-server-core` 10.x, not `mongodb-memory-server` 12.x.** Mongoose 8.24 tests
+   itself with mongodb-memory-server 10.3.0, and MMS 10.x uses the same mongodb driver major (^6.9)
+   as Mongoose 8; MMS 11/12 move to driver 7. The `-core` package is the same library without the
+   postinstall binary download, so the binary is fetched on first run into a folder CI caches
+   (`MONGOMS_DOWNLOAD_DIR`), independent of whether npm 11 runs install scripts.
+2. **The server binds to `localhost`, not `127.0.0.1`.** next-intl serves `/` by rewriting it to
+   `/en`, and Next builds that rewrite URL with host `localhost`. Bound to `127.0.0.1`, Next
+   treated the rewrite as external and proxied it back through `proxy.ts` as `/en`, which
+   redirects to `/` (as-needed), so the browser looped (`ERR_TOO_MANY_REDIRECTS`). It is still
+   loopback-only.
+3. **Two env values differ from `lib/env.ts`'s defaults, on purpose.** `IMAP_HOST` / `IMAP_PORT`
+   point at a closed loopback port (not `imap.gmail.com`), so an admin call to the inbox routes is
+   refused locally and never reaches Gmail. `NEXT_PUBLIC_API_BASE_URL` is the e2e server itself
+   (not `http://localhost:3000`), so server actions can't reach a dev server on :3000. Everything
+   else is the CI placeholder.
+4. **Homepage assertions are strict.** #199 replaced the homepage before this slice merged, so
+   `/` and `/tr` must render exactly one `<h1>` with no page errors, no 5xx and zero console
+   errors. The only error filtered out is the `/_vercel/insights/script.js` 404 (Vercel serves that
+   script only on its own platform), matched by that exact path. Warnings are allowed. The old
+   contact-form tests were dropped with the form; the API test stays.
+5. **Role checks look at the final URL and the HTML, not the status code.** The dashboard pages
+   have `loading.tsx` Suspense boundaries, so a caller that passes `proxy.ts` (forged cookie,
+   `user`) gets HTTP 200 and the redirect arrives inside the stream. The spec asserts the browser
+   ends on `/` and that seeded markers (and the admin greeting) are absent from the HTML.
+6. **EdgeStore: stubbed, no uploads.** With placeholder keys an admin's `/api/edgestore/init` would
+   call EdgeStore's hosted `/get-token` and fail. `stubEdgeStore()` answers `/init` and the
+   client's `files.edgestore.dev/_init` locally, aborts and records any other `/api/edgestore/*`
+   call, and the CRUD specs assert none was made (they attach no image). #198 landed before this
+   PR, so the provider mounts in the `(dashboard)` layout; the stubs match by URL and don't depend
+   on that. The admin init case stays covered by `app/api/edgestore/[...edgestore]/route.test.ts`.
+7. **Server actions are covered through the UI as admin only.** A non-admin can't reach the forms
+   (the page gate redirects first); the forged-role rejection in `requireAdmin()` stays covered by
+   `lib/authGuard.test.ts`.
+8. **Login UI tests are deferred** until the new login page ships (#180).
+9. **Re-slice: the e2e CI step moved from 4d into 4c** (see the re-slice note at the top of this doc).
+
+### Verification (empirical — CLAUDE.md)
+
+1. **`npm run test:e2e`: 35 passed** locally (Node 24, CI placeholder build, `.env.local` moved out),
+   on the liquid homepage (#199) with the strict homepage checks.
+2. **The specs catch regressions.** Temporarily letting `requireAdminPage()` accept the `user` role
+   (and rebuilding) failed exactly the two `user` dashboard tests: the leak check found the admin
+   greeting in the `user`'s `/dashboard` HTML, and the locale test stayed on `/tr/dashboard/members`.
+   The other 18 role tests passed. Reverted, rebuilt: 37/37 again (before the two contact-form
+   tests were dropped).
+3. **`typecheck`, `lint` (0 errors), `test` (Vitest, 54 tests in its own 7 files on main after #202 and #204; it no longer
+   collects `e2e/`), `build`, `check:docs`** all green.
+4. **CI:** the PR's `typecheck-and-build` run includes the e2e steps (timing in the PR).
+
+### Files touched (4c)
+
+- New: `playwright.config.ts`, `e2e/CLAUDE.md`, `e2e/support/{constants,server,db,session,fixtures}.ts`,
+  the five `e2e/*.spec.ts`.
+- Edited: `package.json` (+`package-lock.json`, via npm 10): `@playwright/test`,
+  `mongodb-memory-server-core`, `test:e2e`; `vitest.config.ts` (exclude `e2e/**`);
+  `.gitignore` / `.prettierignore` / `eslint.config.mjs` (Playwright output folders);
+  `.github/workflows/build-check.yml` (e2e steps at the end of the job + header comment).
+- Docs reconciled: this doc, `docs/migration/{README.md, plan.md}`, `CLAUDE.md`.
+
+---
+
+## Slices 4c–4d
+- **4c (e2e):** shipped — see [Slice 4c](#slice-4c--e2e-playwright-shipped-pr-203) above.
 - **4d (CI + docs):** shipped — see [Slice 4d](#slice-4d--ci--docs) below.
 
 ## Files touched (4a)

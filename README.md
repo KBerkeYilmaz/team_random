@@ -22,7 +22,7 @@ Live at **<https://team-random.vercel.app>**.
 | i18n | [next-intl](https://next-intl.dev/) 4 (`en`, `tr`) |
 | UI | Tailwind CSS, [shadcn/ui](https://ui.shadcn.com/) on Radix; the landing page uses [three.js](https://threejs.org/) (WebGL) and [Lenis](https://lenis.darkroom.engineering/) (smooth scroll) |
 | Env validation | [Zod](https://zod.dev/), in `lib/env.ts` |
-| Tooling | ESLint 9 (flat config), Prettier, husky + lint-staged, Vitest + Testing Library |
+| Tooling | ESLint 9 (flat config), Prettier, husky + lint-staged, Vitest + Testing Library, Playwright (end-to-end) |
 | Hosting | Vercel |
 
 ## Getting started
@@ -74,6 +74,7 @@ show real data.
 | `npm run lint` | ESLint over the whole project. `npm run lint:fix` applies the automatic fixes |
 | `npm run format` | Format with Prettier. `npm run format:check` only checks |
 | `npm run test` | Run the Vitest unit tests once. `npm run test:watch` re-runs them on change |
+| `npm run test:e2e` | Run the Playwright end-to-end tests (Chromium) against an existing production build, with a throwaway in-memory MongoDB. Run `npm run build` first with the CI placeholder env from `build-check.yml` (move `.env.local` out of the repo while you build and test); see `e2e/CLAUDE.md` |
 | `npm run check:docs` | Check that every file path named in a `CLAUDE.md` still exists |
 
 ESLint's rules are strict, but the findings that predate the linter are recorded in
@@ -87,9 +88,9 @@ Prettier, on the staged files) and a whole-project `tsc --noEmit`. Don't skip it
 
 **On every pull request and every push to `main`**, GitHub Actions runs two workflows:
 
-- `build-check.yml`, job `typecheck-and-build`: `npm ci`, then type-check, lint, unit tests and
-  the production build, in that order, on Node 24. It uses placeholder env values and no real
-  secrets. This job is the required status check: a PR can't merge until it passes.
+- `build-check.yml`, job `typecheck-and-build`: `npm ci`, then type-check, lint, unit tests,
+  the production build and the end-to-end tests against that build, in that order, on Node 24.
+  It uses placeholder env values and no real secrets. This job is the required status check: a PR can't merge until it passes.
 - `docs-check.yml`: `npm run check:docs`.
 
 ## Documentation
