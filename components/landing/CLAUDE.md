@@ -15,7 +15,7 @@ see "Changing it safely" before touching a number.
 - `PillarCopy.tsx` — each beat's label, title, services, and the contact beat's mailto
   link. `LandingNav.tsx` — brand, light/dark switch, "Let's talk". `glide.ts` — the glide
   to a beat both of them use.
-- `LiquidCanvas.tsx` — owns the engine: probes WebGL2, lazy-imports `engine/engine.ts`
+- `LiquidCanvas.tsx` — owns the engine: probes WebGL2, lazy-imports `components/landing/engine/engine.ts`
   after hydration, shows `LiquidFallback.tsx` when the engine can't run.
 - `landing.css` — every style, scoped to `.lw-root` or to the engine's attributes on
   `<html>`. `Landing.test.tsx` — the RTL smoke test.
@@ -75,9 +75,9 @@ The `lw-` class prefix and the `data-lw-*` / `__lw*` names come from the prototy
 are internal and were kept as they are on purpose.
 
 ## Quality tiers
-`TIERS` in `engine/params.ts`: a coarse pointer (a phone) starts on `mobile`, anything else
+`TIERS` in `components/landing/engine/params.ts`: a coarse pointer (a phone) starts on `mobile`, anything else
 on `desktop` (particle counts, ripple grid, a pixel-ratio cap). `QualityGovernor`
-(`engine/quality.ts`) then watches frame times and steps down (pixel ratio, then the share
+(`components/landing/engine/quality.ts`) then watches frame times and steps down (pixel ratio, then the share
 of particles drawn, then the ripples) when frames are dropped, and back up when they are
 comfortable. It never goes above the starting tier. There is no way to pin a tier.
 
@@ -106,15 +106,15 @@ rather than settling, the "Let's talk" wave stops, and the theme crossfade is sh
   place the address may appear**: never in docs, tests or commit messages. Tests assert
   on `a[href^="mailto:"]`, not on the address.
 - A pillar's title or services: edit `PILLARS`. A beat or service key must match its shape
-  in `engine/shapes.ts` (`SHAPES`, `SERVICE_SHAPES`), and adding or removing a beat changes
+  in `components/landing/engine/shapes.ts` (`SHAPES`, `SERVICE_SHAPES`), and adding or removing a beat changes
   the whole page's length.
 - The copy is English on every locale (`/tr` too) until the i18n phase moves it into
   `messages/`.
 
 ## Changing it safely (gotchas)
-- **Every number in `engine/params.ts` was tuned by eye and approved.** Change one only on
+- **Every number in `components/landing/engine/params.ts` was tuned by eye and approved.** Change one only on
   purpose, and compare before and after at every beat.
-- **The page's length is part of the look.** `engine/scroll.ts` measures the end-of-story
+- **The page's length is part of the look.** `components/landing/engine/scroll.ts` measures the end-of-story
   calm (`ctaTop`) from the page's bottom edge. The story was tuned with the old site
   footer still below its track, so `.lw-main` runs `--lw-tail` (182px, 202px at 447px wide
   and under) past the track. Remove that and the contact beat's falls thin out.
