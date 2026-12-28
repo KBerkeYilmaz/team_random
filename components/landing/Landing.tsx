@@ -5,7 +5,8 @@
 // - LiquidCanvas: the fixed WebGL stage behind everything (engine/engine.ts), loaded
 //   after hydration; the static fallback when WebGL2 can't run.
 // - The hero (#hero, one screen tall): the page's <h1>, over the pool. The engine keys
-//   the pool and the start of the story to this section's box, so it stays in the flow.
+//   the pool and the start of the story to this section's box, so it stays in the flow,
+//   and the headline scrolls away with the pool.
 // - PillarCopy: the story's copy, fixed over the liquid while the story runs.
 // - LandingNav: the glass pill, fixed at the top.
 // The page is as long as the story (form.ts sets --lw-track on the root; landing.css

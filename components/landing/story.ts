@@ -16,8 +16,8 @@
 
 /**
  * The hero: the page's only <h1>, over the pool at the top. It is server-rendered and
- * visible from the first paint (it is the page's largest text), and it leaves as the
- * story reaches its first beat.
+ * visible from the first paint (it is the page's largest text); it scrolls away with the
+ * pool and fades out as the story reaches its first beat.
  *
  * The headline is a placeholder the owner will review on the preview; swapping it is a
  * one-line change here (page.tsx's metadata follows it).

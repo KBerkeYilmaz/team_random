@@ -392,15 +392,17 @@ html[data-lw-theming]::view-transition-new(root) {
 
 /* ---- The hero (Landing.tsx) ---------------------------------------------------------
    The page's <h1>, over the pool. It is in the markup from the server and visible from
-   the first paint (it is the page's largest text), and it stays while the pool drains.
-   It leaves as the story reaches its first beat (html[data-lw-beat] moves off "hero",
-   halfway through the first shape's pour), with the same leave curve as the beats' copy,
-   and comes back the same way when you scroll up to the pool.
+   the first paint (it is the page's largest text).
 
    One screen tall: the engine keys the pool and the start of the story to this box. The
    copy sits in the open band between the nav and the pool's far edge (76% down the hero),
-   on the beats' left edge (6vw). While the story runs it is fixed, at the same place, so
-   the switch from the document layout at the top of the page doesn't move it. */
+   on the beats' left edge (6vw), and it stays in the flow: it rides up with the pool it
+   sits above, and is off the top of the screen before the drained pool's falls spread
+   across it. (Held fixed like the beats' copy, the falls ran straight through the subline
+   in the light theme.) It still uses the story's beats: it fades out once the story
+   reaches its first beat (html[data-lw-beat] moves off "hero"), so it never lingers when
+   the page is restored mid-story, and it comes back with the arrival curve when you
+   scroll up to the pool. */
 .lw-hero {
   position: relative;
   height: 100vh;
@@ -414,10 +416,6 @@ html[data-lw-theming]::view-transition-new(root) {
   transform: translate3d(0, -50%, 0);
   color: var(--lw-ink);
   font-size: clamp(44px, 5.1vw, 84px);
-}
-html[data-lw-ready] .lw-hero-copy {
-  position: fixed;
-  z-index: 1;
 }
 /* Display type: tight leading and negative tracking as it grows; balanced lines so the
    sentence never leaves one word alone. */
