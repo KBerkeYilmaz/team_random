@@ -6,9 +6,10 @@ Read before adding or editing anything here. These modules are imported across
 ## Env discipline (hard rule)
 `lib/env.ts` is the **single source of truth** for configuration: Zod-validated
 `process.env`, parsed once, fail-fast at import. **Import `env` from `lib/env.ts` —
-never read `process.env` directly** in app code. (The only sanctioned direct reader is
-the standalone migration script under `scripts/migrations/`, which runs outside the app
-runtime.)
+never read `process.env` directly** in app code. (Exempt, because they run outside the
+app: all of `scripts/`, which is standalone tooling (see `scripts/CLAUDE.md`), and, since
+Phase 4c, the Playwright harness (`e2e/`, `playwright.config.ts`), which reads `CI` and
+the OS basics it hands `next start` (see `e2e/CLAUDE.md`).)
 **Separately, one narrow class of variables is exempt:** build and platform constants
 that Next.js and Vercel set — `NODE_ENV`, and Vercel's system environment variables such
 as `VERCEL_ENV` — may be read from `process.env` directly, in app code too. They are not

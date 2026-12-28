@@ -24,7 +24,7 @@ Read the relevant `CLAUDE.md` first (`CLAUDE.md`, `lib/CLAUDE.md`, `actions/CLAU
 3. **i18n keys move in lockstep.** A key added to `messages/en.json` must be added to `messages/tr.json` (and vice-versa). Flag keys present in one locale but missing in the other.
 4. **Mongoose registration-guard pattern.** Models in `models/` must guard re-registration (e.g. `mongoose.models.X || mongoose.model("X", schema)`) so Next.js hot-reload / repeated imports don't throw `OverwriteModelError`. Flag a new/edited model that registers unconditionally.
 5. **TypeScript for new/changed source.** New app code is `.ts`/`.tsx` (Phase 3 migrated the codebase; only the documented dead trio and the postcss/tailwind configs remain `.js`). Flag a newly-added `.js`/`.jsx` app file.
-6. **Minimal, focused, doc-synced diffs.** Flag unrelated churn/reformatting bundled into the change (one-PR-one-issue), and flag a change that renamed/moved/deleted a file a `CLAUDE.md` references without updating that doc in the same change (the semantic half of `check:docs`).
+6. **Minimal, focused, doc-synced diffs.** Flag unrelated churn/reformatting bundled into the change (one-PR-one-issue), but not an `import/order` re-sort in a file the change already touches: the pre-commit hook's `eslint --fix` makes it, and the root `CLAUDE.md` says to keep it. Also flag a change that renamed/moved/deleted a file a `CLAUDE.md` references without updating that doc in the same change (the semantic half of `check:docs`).
 
 ## Analysis process
 

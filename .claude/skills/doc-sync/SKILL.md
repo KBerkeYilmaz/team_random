@@ -105,6 +105,12 @@ climbing once the change no longer reaches the next level up.
    - **Doc or file references inside the issue/PR** still resolve — e.g. a path the
      issue cites that this change renamed, or a linked doc it now contradicts.
    Do **not** audit the whole tracker — only the items this change touches.
+   - **A delegated session doesn't edit what it doesn't own.** If you are a delegated
+     session that doesn't own the issue or epic (for example, one of several sessions an
+     orchestrator runs in parallel), don't `gh issue edit` them: whole-body edits from
+     parallel sessions race and overwrite each other. List each edit you need (the box to
+     tick, the line to change) in your summary as *requested, not applied*, and the owner
+     applies it. Editing your own PR's body is fine.
 
 ### 3. Prefer single-source over reconcile
 
@@ -135,7 +141,7 @@ doc-sync summary
 - docs/migration/plan.md ...... no change needed
 - issue #142 .................. acceptance criteria still accurate
 - PR body ..................... updated — Closes #142
-- epic #81 .................... ticked Phase 4 box
+- epic #81 .................... requested, not applied — tick Phase 4 box (delegated session; owner applies)
 - npm run check:docs .......... ✓ passing
 ```
 
