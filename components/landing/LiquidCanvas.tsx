@@ -45,7 +45,9 @@ export default function LiquidCanvas() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (noWebGL2) return;
+    // The probe itself, not `noWebGL2`: this effect first runs right after hydration,
+    // while the hook still reports the server's answer, and the import would start.
+    if (!hasWebGL2()) return;
     // `dead` guards the async import: under dev Strict Mode this effect mounts, unmounts
     // and mounts again, and a slow import must not create an engine after unmount.
     let dead = false;
@@ -78,7 +80,7 @@ export default function LiquidCanvas() {
       dead = true;
       engine?.dispose();
     };
-  }, [noWebGL2]);
+  }, []);
 
   return (
     <div
