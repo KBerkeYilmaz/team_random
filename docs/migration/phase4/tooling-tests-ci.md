@@ -319,15 +319,15 @@ build and is enforced by the required CI check.
    is removed on shutdown (SIGTERM via `gracefulShutdown`).
 6. `APP_EMAIL` / `APP_PASSWORD` are `""`, so no spec can send mail.
 
-### The specs (37 tests)
+### The specs (35 tests)
 
 | Spec | Covers |
 |---|---|
-| `e2e/public.spec.ts` | `/` and `/tr`: 200, `<html lang>`, at least one `<h1>`, no uncaught page errors, no 5xx; `/en` is served at `/` |
+| `e2e/public.spec.ts` | `/` and `/tr`: 200, `<html lang>`, exactly one `<h1>`, no uncaught page errors, no 5xx, zero console errors except the `/_vercel/insights/script.js` 404; `/en` is served at `/` |
 | `e2e/auth-lockdown.spec.ts` | `sign-up/email` + `sign-in/email` → 404; `get-session` → 200 `null`; `/api/auth/ok` → 200; `proxy.ts` bounces `/dashboard`, `/dashboard/members`, `/tr/dashboard/works`, `/about` to `/` with no cookie; anonymous `POST /api/edgestore/init` → 500 `CREATE_CONTEXT_ERROR`, no ctx cookie (#198) |
 | `e2e/roles.spec.ts` | anonymous, forged cookie, `user` and `admin` against all 7 dashboard pages (`requireAdminPage()`) and the API guards: `GET /api/email` and `/api/email/count` (401 / admin passes), `POST /api/user` (401 / 401 / 403 / 201 with the role forced to `user`), EdgeStore init (refused for every non-admin) |
 | `e2e/crud.spec.ts` | admin create, edit and delete for members and works, through the UI and server actions, each step checked in the database |
-| `e2e/contact.spec.ts` | `POST /api/email` → 503 `email-not-configured`; the form's validation messages (no request sent); a valid submit shows the "temporarily unavailable" toast |
+| `e2e/contact.spec.ts` | `POST /api/email` → 503 `email-not-configured` (the homepage's contact form went away with #199, so the form tests did too) |
 
 ### Key decisions & deviations (flagged per the self-correction rule)
 
@@ -346,10 +346,11 @@ build and is enforced by the required CI check.
    refused locally and never reaches Gmail. `NEXT_PUBLIC_API_BASE_URL` is the e2e server itself
    (not `http://localhost:3000`), so server actions can't reach a dev server on :3000. Everything
    else is the CI placeholder.
-4. **Homepage assertions are loose until #199.** Today's `/` has **two** `<h1>`s (hero + contact
-   form) and, under `next start`, a console error for the `/_vercel/insights/script.js` 404. So
-   "exactly one `<h1>`" and "zero console errors" are not asserted; #199 (the new homepage) adds
-   them. "No 5xx" holds since #198 and is asserted.
+4. **Homepage assertions are strict.** #199 replaced the homepage before this slice merged, so
+   `/` and `/tr` must render exactly one `<h1>` with no page errors, no 5xx and zero console
+   errors. The only error filtered out is the `/_vercel/insights/script.js` 404 (Vercel serves that
+   script only on its own platform), matched by that exact path. Warnings are allowed. The old
+   contact-form tests were dropped with the form; the API test stays.
 5. **Role checks look at the final URL and the HTML, not the status code.** The dashboard pages
    have `loading.tsx` Suspense boundaries, so a caller that passes `proxy.ts` (forged cookie,
    `user`) gets HTTP 200 and the redirect arrives inside the stream. The spec asserts the browser
@@ -368,12 +369,14 @@ build and is enforced by the required CI check.
 
 ### Verification (empirical — CLAUDE.md)
 
-1. **`npm run test:e2e`: 37 passed** locally (Node 24, CI placeholder build, `.env.local` moved out).
+1. **`npm run test:e2e`: 35 passed** locally (Node 24, CI placeholder build, `.env.local` moved out),
+   on the liquid homepage (#199) with the strict homepage checks.
 2. **The specs catch regressions.** Temporarily letting `requireAdminPage()` accept the `user` role
    (and rebuilding) failed exactly the two `user` dashboard tests: the leak check found the admin
    greeting in the `user`'s `/dashboard` HTML, and the locale test stayed on `/tr/dashboard/members`.
-   The other 18 role tests passed. Reverted, rebuilt: 37/37 again.
-3. **`typecheck`, `lint` (0 errors), `test` (Vitest, 37 tests in its own 6 files; it no longer
+   The other 18 role tests passed. Reverted, rebuilt: 37/37 again (before the two contact-form
+   tests were dropped).
+3. **`typecheck`, `lint` (0 errors), `test` (Vitest, 54 tests in its own 7 files on main after #202 and #204; it no longer
    collects `e2e/`), `build`, `check:docs`** all green.
 4. **CI:** the PR's `typecheck-and-build` run includes the e2e steps (timing in the PR).
 

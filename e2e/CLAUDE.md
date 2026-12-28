@@ -49,11 +49,11 @@ better-auth is upgraded.
 ## The specs
 | Spec | Covers |
 |---|---|
-| `e2e/public.spec.ts` | `/` and `/tr`: 200, `<html lang>`, ≥1 `<h1>`, no page errors, no 5xx; `/en` → `/` |
+| `e2e/public.spec.ts` | `/` and `/tr`: 200, `<html lang>`, exactly one `<h1>`, no page errors, no 5xx, no console errors (except the `/_vercel/insights` 404); `/en` → `/` |
 | `e2e/auth-lockdown.spec.ts` | sign-up/sign-in 404, `get-session` null, `/api/auth/ok`, `proxy.ts` no-cookie bounce, anonymous EdgeStore init refused |
 | `e2e/roles.spec.ts` | anonymous / forged cookie / `user` / `admin` against every dashboard page and the API routes' inline guards |
 | `e2e/crud.spec.ts` | admin create / edit / delete for members and works, checked in the DB |
-| `e2e/contact.spec.ts` | `POST /api/email` → 503 `email-not-configured`; the form's validation errors and its "unavailable" toast |
+| `e2e/contact.spec.ts` | `POST /api/email` → 503 `email-not-configured` (the homepage has no contact form since #199) |
 
 ## Conventions and gotchas
 - Import `test` / `expect` from `e2e/support/fixtures.ts`, not `@playwright/test`.
@@ -68,8 +68,9 @@ better-auth is upgraded.
   exercise only the no-upload paths; the stub records any other `/api/edgestore/*` call.
   An admin's real `/init` is never sent (it would reach EdgeStore's hosted API).
 - Give every seeded document a `uniqueMarker()`; specs run in parallel on one database.
-- **Homepage (#199):** `public.spec.ts` asserts only what today's page satisfies (two
-  `<h1>`s, and a Vercel-insights 404 console error under `next start`). #199 adds the
-  strict checks (exactly one `<h1>`, zero console errors). `contact.spec.ts` finds the form
-  by its labels on `/`; update it if the form moves.
+- **Homepage (#199):** `public.spec.ts` is strict on the liquid landing: exactly one
+  `<h1>` and zero console errors. The one allowed error is the 404 for Vercel's insights
+  script under `/_vercel/insights` (Vercel serves it only on its own platform, not under
+  `next start`), and it is filtered by that exact URL path, never by message text. Warnings are allowed. If the landing
+  breaks one of these checks, fix the page; don't loosen the check.
 - **Deferred:** login UI tests, until the new login page ships (#180).
