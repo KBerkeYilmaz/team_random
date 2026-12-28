@@ -197,11 +197,6 @@
       "count": 1
     }
   },
-  "components/ui/wavy-background.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "models/member.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
